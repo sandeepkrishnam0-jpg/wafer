@@ -2,6 +2,9 @@
   "name": "wafer",
   "private": true,
   "description": "Open Verilog SoC Lab — event-driven RTL simulation in the browser",
+  "engines": {
+    "node": ">=22"
+  },
   "sideEffects": false,
   "type": "module",
   "overrides": {

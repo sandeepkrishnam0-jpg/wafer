@@ -20,14 +20,24 @@ Edit the RTL, **Elaborate**, then **Step** / **Run**. Click a net on the die to 
 
 `module`, ANSI ports, `wire` / `reg` / `integer`, memories, `assign`, `always @(*)` and `posedge`, `initial`, `if`/`else`, `case`, `for`, blocking and NBA, concat, part-select, `$display` / `$finish`.
 
-## Run locally
+## Install locally
+
+**[INSTALL.md](INSTALL.md)** is the full guide (Node 22, clone, `npm install`, run, test, troubleshooting).
 
 ```bash
+git clone https://github.com/sandeepkrishnam0-jpg/wafer.git
+cd wafer
 npm install
 npm run dev
 ```
 
-Then open the printed URL. `npm test` runs the simulator suite (parser, NBA, PicoSoC `HELLO`, Wishbone, UART, ALU, blinker). `npm run typecheck` and `npm run build` are also available.
+Open the URL printed in the terminal (default `http://localhost:8080`).
+
+```bash
+npm test          # simulator suite
+npm run typecheck
+npm run build
+```
 
 ## Stack
 
