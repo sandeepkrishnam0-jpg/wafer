@@ -16,7 +16,8 @@ Wafer elaborates a Verilog-2001 subset, then steps an Icarus / IEEE 1364-style e
 
 Edit the RTL, **Elaborate**, then **Step** / **Run**. Click a net on the die to add it to the dump.
 
-**[MANUAL.md](MANUAL.md)** is the full user guide (UI, keyboard, each lab, PicoSoC ISA, Verilog subset, vs Icarus/Verilator). **[INSTALL.md](INSTALL.md)** is clone and `npm install`.
+**[MANUAL.md](MANUAL.md)** is the full user guide (UI, keyboard, each lab, PicoSoC ISA, Verilog subset, vs Icarus/Verilator). **[INSTALL.md](INSTALL.md)** is clone and `npm install`. **[learn/](learn/README.md)** is a textbook: Icarus, Verilator, Wafer, plus 10 levels × 100 RTL examples (HDL → SoC / CPU / TPU / FPGA / ASIC).
+
 
 
 ## Supported subset

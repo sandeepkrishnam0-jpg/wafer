@@ -1,0 +1,96 @@
+# Learn HDL with Icarus, Verilator, and Wafer
+
+Textbook-style notes plus **10 difficulty levels**, each with **100 short RTL examples**.  
+Topics: **HDL, VLSI, FPGA, ASIC, SoC, CPU, TPU**, from a 1-bit AND to a tiny systolic SoC.
+
+This folder is a *guide*. It does not replace [Icarus](https://steveicarus.github.io/iverilog/usage/simulation.html), [Verilator](https://veripool.org/guide/latest/example_cc.html), or Wafer’s [MANUAL.md](../MANUAL.md). It shows **when** to use each tool and **how inputs become outputs**.
+
+---
+
+## Index
+
+1. [How to read this guide](00-index-and-method.md)
+2. [Icarus Verilog (`iverilog` + `vvp` + GTKWave)](tools/icarus.md)
+3. [Verilator (lint + C++ / `--binary`)](tools/verilator.md)
+4. [Wafer (browser SoC lab)](tools/wafer.md)
+5. [Compare the three simulators](tools/compare.md)
+6. [HDL → FPGA / ASIC / VLSI flow](tools/vlsi-fpga-asic.md)
+7. [SoC, CPU, TPU — what the blocks are](tools/soc-cpu-tpu.md)
+8. [How to run any example](tools/how-to-run.md)
+9. **Levels (100 examples each)**
+
+| Level | Theme | Typical I → O |
+|---|---|---|
+| [1](levels/L01/README.md) | Gates & 1-bit combo | `a,b` bits → `y` |
+| [2](levels/L02/README.md) | Wider combo / ALU | buses → sum, flags |
+| [3](levels/L03/README.md) | Flops, counters, shifters | `clk,d` → `q` next cycle |
+| [4](levels/L04/README.md) | FSMs | inputs + state → `state', out` |
+| [5](levels/L05/README.md) | RAM, ROM, FIFO, RF | addr/data/we → stored bits |
+| [6](levels/L06/README.md) | UART, SPI, PWM, GPIO | serial/timing → bytes / pins |
+| [7](levels/L07/README.md) | CPU datapath & tiny cores | instruction → PC, RF, mem |
+| [8](levels/L08/README.md) | Buses & SoC glue | addr/data/we → MMIO slaves |
+| [9](levels/L09/README.md) | FPGA / ASIC / TPU PE | activations, weights → MAC / psum |
+| [10](levels/L10/README.md) | Advanced SV SoC | parameterized tiles, assertions |
+
+10. [Worked mini-projects](projects/README.md)
+
+---
+
+## One-page rule: inputs and outputs
+
+Hardware is not a function that “returns.” It is **wires that hold values over time**.
+
+```
+          combinational                     sequential
+   in ──► [ Boolean cloud ] ──► out     in ──► [ DFF ] ──► out
+          (same clock tick)                    (next posedge)
+```
+
+| Kind | When `out` updates | Example |
+|---|---|---|
+| `assign` / `always @(*)` | Immediately (zero delay in these labs) | ALU, mux, AND |
+| `always @(posedge clk)` | After the rising edge | counter, PC, UART shifter |
+| Handshake (`valid`/`ready`) | When both 1 | FIFO, AXI-Lite |
+| Systolic PE | One hop per clock | TPU array |
+
+Every example file starts with that contract:
+
+```
+// I: list of inputs and what they mean
+// O: list of outputs
+// REL: how O is computed from I (and clk/rst)
+// RUN: iverilog | verilator | wafer
+```
+
+---
+
+## Install the CLI tools (optional)
+
+Wafer needs only Node 22 ([INSTALL.md](../INSTALL.md)).
+
+Icarus + GTKWave (event-driven, like Wafer’s queue):
+
+```bash
+# Debian/Ubuntu
+sudo apt-get install -y iverilog gtkwave
+```
+
+Verilator (cycle-accurate C++, lint, fast SoC runs) — see [official getting started](https://veripool.org/guide/latest/example_cc.html):
+
+```bash
+sudo apt-get install -y verilator
+verilator --version
+```
+
+---
+
+## Sources (open notes this guide follows)
+
+- Icarus simulation: <https://steveicarus.github.io/iverilog/usage/simulation.html>
+- Verilator `--binary` / C++: <https://veripool.org/guide/latest/example_cc.html>
+- PicoSoC (YosysHQ): <https://github.com/YosysHQ/picorv32/tree/master/picosoc>
+- Tiny TPU / systolic PE: <https://github.com/tiny-tpu-v2/tiny-tpu>, <https://github.com/Alanma23/tinytinyTPU>
+- ETH Zürich VLSI lectures: <https://vlsi.ethz.ch/wiki/VLSI_Lectures>
+- Wally RISC-V SoC textbook (ASEE): HDL + Verilator + FPGA
+
+Examples here are **original teaching RTL**, not copies of those repos.
