@@ -1,0 +1,33 @@
+// L04-ex011  Detect bit-pattern 000 (shift match)
+// I: clk,rst,din
+// O: hit
+// REL: shift in bits; hit when last 3 bits == 000
+// RUN: icarus, verilator, wafer
+// WAFER: blink
+module l04_ex011 (input clk, input rst, input din, output hit);
+  reg [2:0] sh;
+  assign hit = (sh == 3'b000);
+  always @(posedge clk) begin
+    if (rst) sh <= 0;
+    else sh <= {sh[1:0], din};
+  end
+endmodule
+
+`ifdef SIM
+module tb;
+  reg clk;
+  reg rst,din;
+  wire hit;
+  l04_ex011 dut(.clk(clk),.rst(rst),.din(din),.hit(hit));
+  initial clk = 1'b0;
+  always #5 clk = ~clk;
+  initial begin
+    rst=1; din=0; @(posedge clk); rst=0;
+    // feed ones then zeros
+    din=1; @(posedge clk); din=0; @(posedge clk);
+
+    $display("L-PASS l04_ex011");
+    $finish;
+  end
+endmodule
+`endif

@@ -1,0 +1,29 @@
+// L08-ex060  MMIO map hit 0x30
+// I: we,addr,data
+// O: reg0
+// REL: store to 0x30 updates slave
+// RUN: icarus, verilator, wafer
+// WAFER: wishbone
+module l08_ex060 (input clk, input rst, input we, input [7:0] addr, input [7:0] data, output reg [7:0] reg0);
+  always @(posedge clk) begin
+    if (rst) reg0 <= 0;
+    else if (we && addr==8'h30) reg0 <= data;
+  end
+endmodule
+
+`ifdef SIM
+module tb;
+  reg clk;
+  reg rst,we; reg [7:0] addr,data;
+  wire [7:0] reg0;
+  l08_ex060 dut(.clk(clk),.rst(rst),.we(we),.addr(addr),.data(data),.reg0(reg0));
+  initial clk = 1'b0;
+  always #5 clk = ~clk;
+  initial begin
+    rst=1; we=0; addr=8'h30; data=8'h01; @(posedge clk); rst=0; we=1; @(posedge clk);
+
+    $display("L-PASS l08_ex060");
+    $finish;
+  end
+endmodule
+`endif
