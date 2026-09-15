@@ -4,6 +4,10 @@
 // REL: push increments sp; pop decrements; TOS at mem[sp-1]
 // RUN: icarus, verilator, wafer
 // WAFER: wishbone
+// WHY: Memory is an array; write is clocked; these reads are combo (async). FIFO adds pointer flops.
+// CLK: Write lands at posedge when `we`. Combo `rdata` may still show OLD data in the write cycle until NBA.
+// FAIL: Pop empty / push full. TOS is `mem[sp-1]` — after push, rdata is new TOS only after NBA.
+// DEBUG: Wave we,addr,wdata,rdata,cnt. After write, check rdata on the NEXT negedge.
 module l05_ex005 (input clk, input rst, input push, input pop, input [7:0] wdata,
    output [7:0] rdata, output empty);
   reg [7:0] mem [0:7];

@@ -1,5 +1,7 @@
 # Level 09 — FPGA / ASIC hygiene and TPU PEs
 
+**Answers:** [ANSWERS.md](ANSWERS.md) (why this RTL, clock, when it fails).
+
 **I/O law:** MAC: psum' = psum + a*w. CDC, reset sync, clock gate.
 
 **Tools:** Icarus (`./scripts/run_icarus.sh rtl/ex001.v`), Verilator, Wafer lab `no` when the header says so.

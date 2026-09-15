@@ -4,6 +4,10 @@
 // REL: we stores pads — Wishbone GPIO slave
 // RUN: icarus, verilator, wafer
 // WAFER: wishbone
+// WHY: Serial IO = shifter + bit index FSM. GPIO/PWM are flops. CRC is an LFSR flop.
+// CLK: One bit per posedge in the UART lab (baud=clk). `tx` of the start bit is visible AFTER the start posedge. Idle=1.
+// FAIL: `we` must be 1 at posedge. CPU store that is combo for 0 time in a TB without a clocked we misses the pad.
+// DEBUG: GTKWave tx: 1 then 0 (start) then data LSB-first then 1. Wafer UART: busy for 10 clocks.
 module l06_ex005 (input clk, input rst, input we, input [7:0] wdata, output reg [7:0] gpio_out);
   always @(posedge clk) begin
     if (rst) gpio_out <= 8'd0;

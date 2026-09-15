@@ -4,6 +4,10 @@
 // REL: slave awready=1 when idle; capture addr when valid&ready
 // RUN: icarus, verilator
 // WAFER: no
+// WHY: SoC glue: combo address decode + clocked slave registers. Bus is just those ports at a posedge.
+// CLK: Master must hold addr/data/we through the slave's capturing posedge. AXI valid held until ready.
+// FAIL: AW handshake: if you drop awvalid when awready=0 the addr is lost. Deadlock if slave never returns ready.
+// DEBUG: Wave addr,we,data,gpio. Wafer Wishbone: gpio becomes nonzero after Run. Not for Wafer (SV/signed/async rst or no matching lab).
 module l08_ex004 (input clk, input rst, input awvalid, input [7:0] awaddr, output awready, output reg [7:0] latched);
   reg busy;
   assign awready = ~busy;

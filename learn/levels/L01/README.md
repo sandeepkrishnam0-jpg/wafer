@@ -1,5 +1,7 @@
 # Level 01 — Gates and 1-bit combinational logic
 
+**Answers:** [ANSWERS.md](ANSWERS.md) (why this RTL, clock, when it fails).
+
 **I/O law:** Boolean clouds. Outputs follow inputs in the same timestep.
 
 **Tools:** Icarus (`./scripts/run_icarus.sh rtl/ex001.v`), Verilator, Wafer lab `alu` when the header says so.

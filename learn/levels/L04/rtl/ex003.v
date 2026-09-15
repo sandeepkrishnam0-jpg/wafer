@@ -4,6 +4,10 @@
 // REL: R→G→Y→R timed by a nibble counter
 // RUN: icarus, verilator, wafer
 // WAFER: blink
+// WHY: FSM = state flop + combo next/output. Encodes time as a discrete `st`.
+// CLK: State changes on posedge. Mealy outputs can toggle combinationally with `din`; Moore outputs wait a full cycle.
+// FAIL: Timer reset on state change; if you increment in the same cycle you switch, the first state is short.
+// DEBUG: Dump `st` every posedge. Count clocks in timer FSMs. Wafer: keep clk/rst ports if you paste it.
 module l04_ex003 (input clk, input rst, output r, output y, output g);
   localparam R=2'd0, G=2'd1, Y=2'd2;
   reg [1:0] st;

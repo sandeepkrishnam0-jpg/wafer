@@ -4,6 +4,10 @@
 // REL: each go advances; done on last state
 // RUN: icarus, verilator, wafer
 // WAFER: blink
+// WHY: FSM = state flop + combo next/output. Encodes time as a discrete `st`.
+// CLK: State changes on posedge. Mealy outputs can toggle combinationally with `din`; Moore outputs wait a full cycle.
+// FAIL: Missing default (latch/illegal state). Overlap bugs in sequence detect. Using Mealy `hit` as a clock.
+// DEBUG: Dump `st` every posedge. Count clocks in timer FSMs. Wafer: keep clk/rst ports if you paste it.
 module l04_ex045 (input clk, input rst, input go, output done, output [3:0] st_vis);
   reg [3:0] st;
   assign st_vis = st;

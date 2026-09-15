@@ -4,6 +4,10 @@
 // REL: highest irq index — CPU interrupt cousin
 // RUN: icarus, verilator, wafer
 // WAFER: alu
+// WHY: Mux is a closed Boolean (`sel?d1:d0` or AND-OR) so exactly one data path drives `y`.
+// CLK: No clock. `y` tracks inputs in the same timestep (Icarus #1 delay is only TB spacing; Wafer combo settle).
+// FAIL: Both d0 and d1 changing with sel → intermediate glitch. `sel=X` makes `y=X`.
+// DEBUG: Truth-table two vectors. Wafer ALU lab. GTKWave: a,b,y should be simultaneous.
 module l01_ex085 (input [3:0] irq, output [1:0] id, output any);
   assign any = |irq;
   assign id = irq[3]?2'd3:irq[2]?2'd2:irq[1]?2'd1:2'd0;

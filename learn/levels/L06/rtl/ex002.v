@@ -4,6 +4,10 @@
 // REL: on go, 8 edges: MOSI=shift MSB; sample MISO on rising (tied 0 here)
 // RUN: icarus, verilator
 // WAFER: no
+// WHY: Serial IO = shifter + bit index FSM. GPIO/PWM are flops. CRC is an LFSR flop.
+// CLK: One bit per posedge in the UART lab (baud=clk). `tx` of the start bit is visible AFTER the start posedge. Idle=1.
+// FAIL: CPOL/CPHA: toggling sclk every sysclk and sampling on the wrong half reverses or duplicates bits. `go` while busy.
+// DEBUG: GTKWave tx: 1 then 0 (start) then data LSB-first then 1. Wafer UART: busy for 10 clocks. Not for Wafer (SV/signed/async rst or no matching lab).
 module l06_ex002 (input clk, input rst, input go, input [7:0] dout, input miso,
    output reg sclk, output mosi, output done, output reg [7:0] din);
   reg [3:0] n;

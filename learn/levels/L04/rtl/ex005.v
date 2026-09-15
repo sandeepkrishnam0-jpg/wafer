@@ -4,6 +4,10 @@
 // REL: tick 1-cycle every DIV clocks — UART lab baud
 // RUN: icarus, verilator, wafer
 // WAFER: uart
+// WHY: FSM = state flop + combo next/output. Encodes time as a discrete `st`.
+// CLK: State changes on posedge. Mealy outputs can toggle combinationally with `din`; Moore outputs wait a full cycle.
+// FAIL: Off-by-one DIV: tick every DIV vs DIV-1. UART framing dies first on bit 7.
+// DEBUG: Dump `st` every posedge. Count clocks in timer FSMs. Wafer: keep clk/rst ports if you paste it.
 module l04_ex005 (input clk, input rst, output tick);
   parameter DIV = 4;
   reg [3:0] c;

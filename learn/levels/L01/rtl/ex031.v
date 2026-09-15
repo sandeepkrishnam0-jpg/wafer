@@ -4,6 +4,10 @@
 // REL: y[i]=1 iff a==i
 // RUN: icarus, verilator, wafer
 // WAFER: alu
+// WHY: Decoder is a shifted one-hot; mutually exclusive outputs.
+// CLK: No clock. `y` tracks inputs in the same timestep (Icarus #1 delay is only TB spacing; Wafer combo settle).
+// FAIL: If `a` is X, `y` is X (not 'all zero'). Enable=0 must force all 0.
+// DEBUG: Truth-table two vectors. Wafer ALU lab. GTKWave: a,b,y should be simultaneous.
 module l01_ex031 (input [1:0] a, output [3:0] y);
   assign y = 4'b0001 << a;
 endmodule

@@ -4,6 +4,10 @@
 // REL: execute ALU then optional RF write of y
 // RUN: icarus, verilator, wafer
 // WAFER: pico
+// WHY: CPU = PC flop + combo decode of IR + RF/ALU/mem. One instr / posedge in these toys.
+// CLK: Fetch IR from imem[pc] (combo). Execute on posedge. PC NBA at end of that cycle. Reset PC=0, keep ROM.
+// FAIL: Double-write PC (jump then +1). Wrong bitfields. HALT still incrementing. X PC. Decode using NEW pc same cycle (skipped instr).
+// DEBUG: Probe pc, ir, op, gpio, uart_stb. Wafer PicoSoC: HELLO then pc loops at 15.
 module l07_ex003 (input clk, input rst, input we, input [1:0] op, input [7:0] a, input [7:0] b, output reg [7:0] y);
   wire [7:0] r = (op==2'd0)?(a+b):(op==2'd1)?(a-b):(op==2'd2)?(a&b):(a|b);
   always @(posedge clk) begin

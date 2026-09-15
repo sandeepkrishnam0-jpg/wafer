@@ -4,6 +4,10 @@
 // REL: 2-bit sum of three 1-bit numbers
 // RUN: icarus, verilator, wafer
 // WAFER: alu
+// WHY: Sum/carry split the + operator so you can cascade (ripple).
+// CLK: No clock. `y` tracks inputs in the same timestep (Icarus #1 delay is only TB spacing; Wafer combo settle).
+// FAIL: Dropping `cout` hides overflow. `{cout,sum}=a+b+cin` is 2 bits from three 1-bit adds.
+// DEBUG: Truth-table two vectors. Wafer ALU lab. GTKWave: a,b,y should be simultaneous.
 module l01_ex036 (input a, input b, input cin, output sum, output cout);
   assign {cout, sum} = a + b + cin;
 endmodule

@@ -1,5 +1,7 @@
 # Level 04 — Finite-state machines
 
+**Answers:** [ANSWERS.md](ANSWERS.md) (why this RTL, clock, when it fails).
+
 **I/O law:** Next state = f(state, in); output = g(state) or g(state,in).
 
 **Tools:** Icarus (`./scripts/run_icarus.sh rtl/ex001.v`), Verilator, Wafer lab `blink` when the header says so.

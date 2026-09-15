@@ -4,6 +4,10 @@
 // REL: pc<=0 on rst; else load? tgt : pc+1
 // RUN: icarus, verilator, wafer
 // WAFER: pico
+// WHY: CPU = PC flop + combo decode of IR + RF/ALU/mem. One instr / posedge in these toys.
+// CLK: Fetch IR from imem[pc] (combo). Execute on posedge. PC NBA at end of that cycle. Reset PC=0, keep ROM.
+// FAIL: load and +1 both true: last NBA wins. Must `if(load) pc<=tgt else pc<=pc+1`.
+// DEBUG: Probe pc, ir, op, gpio, uart_stb. Wafer PicoSoC: HELLO then pc loops at 15.
 module l07_ex001 (input clk, input rst, input load, input [3:0] tgt, output reg [3:0] pc);
   always @(posedge clk) begin
     if (rst) pc <= 4'd0;

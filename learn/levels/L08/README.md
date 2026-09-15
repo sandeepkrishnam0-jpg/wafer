@@ -1,5 +1,7 @@
 # Level 08 — On-chip buses and SoC glue
 
+**Answers:** [ANSWERS.md](ANSWERS.md) (why this RTL, clock, when it fails).
+
 **I/O law:** addr/data/we or valid/ready move bytes to slaves.
 
 **Tools:** Icarus (`./scripts/run_icarus.sh rtl/ex001.v`), Verilator, Wafer lab `wishbone` when the header says so.

@@ -1,5 +1,7 @@
 # Level 05 — Memory, register file, FIFO
 
+**Answers:** [ANSWERS.md](ANSWERS.md) (why this RTL, clock, when it fails).
+
 **I/O law:** we + addr + wdata → rdata later. Pointers wrap.
 
 **Tools:** Icarus (`./scripts/run_icarus.sh rtl/ex001.v`), Verilator, Wafer lab `wishbone` when the header says so.

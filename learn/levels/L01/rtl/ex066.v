@@ -4,6 +4,10 @@
 // REL: y=d[sel] if oe else 0
 // RUN: icarus, verilator, wafer
 // WAFER: alu
+// WHY: Mux is a closed Boolean (`sel?d1:d0` or AND-OR) so exactly one data path drives `y`.
+// CLK: No clock. `y` tracks inputs in the same timestep (Icarus #1 delay is only TB spacing; Wafer combo settle).
+// FAIL: Both d0 and d1 changing with sel → intermediate glitch. `sel=X` makes `y=X`.
+// DEBUG: Truth-table two vectors. Wafer ALU lab. GTKWave: a,b,y should be simultaneous.
 module l01_ex066 (input [1:0] sel, input [3:0] d, input oe, output y);
   wire m;
   assign m = d[sel];

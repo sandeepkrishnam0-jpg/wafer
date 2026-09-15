@@ -4,6 +4,10 @@
 // REL: hit=1 in the cycle din completes 101 (Mealy uses input)
 // RUN: icarus, verilator, wafer
 // WAFER: blink
+// WHY: FSM = state flop + combo next/output. Encodes time as a discrete `st`.
+// CLK: State changes on posedge. Mealy outputs can toggle combinationally with `din`; Moore outputs wait a full cycle.
+// FAIL: Hit is `(st==S2)&&din` — if you register `din` first, you turn it into Moore (late by 1).
+// DEBUG: Dump `st` every posedge. Count clocks in timer FSMs. Wafer: keep clk/rst ports if you paste it.
 module l04_ex001 (input clk, input rst, input din, output hit);
   localparam S0=2'd0, S1=2'd1, S2=2'd2;
   reg [1:0] st, nx;

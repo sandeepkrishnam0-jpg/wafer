@@ -4,6 +4,10 @@
 // REL: g = b ^ (b>>1)
 // RUN: icarus, verilator, wafer
 // WAFER: alu
+// WHY: Gray code changes one bit per step — safe for CDC pointers (L05/L09).
+// CLK: No clock. `y` tracks inputs in the same timestep (Icarus #1 delay is only TB spacing; Wafer combo settle).
+// FAIL: Wrong prefix-XOR when converting gray→bin (must chain from MSB).
+// DEBUG: Truth-table two vectors. Wafer ALU lab. GTKWave: a,b,y should be simultaneous.
 module l01_ex046 (input [3:0] b, output [3:0] g);
   assign g = b ^ (b >> 1);
 endmodule

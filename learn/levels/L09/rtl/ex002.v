@@ -4,6 +4,10 @@
 // REL: activation east, psum south, 2 cycles after load — tiny TPU
 // RUN: icarus, verilator
 // WAFER: no
+// WHY: TPU PE registers a weight and MACs on later cycles; ASIC hygiene (2FF, reset sync, ICG) is about time, not Boolean function.
+// CLK: load_w cycle: capture w, skip MAC. Next posedges: psum_out<=psum_in+a*wreg (1-cycle MAC latency). CDC: 2 posedges.
+// FAIL: Teaching 2×2 here does a_i*w_ij, not full neighbor psum chain. C=A×B needs the PE's psum_in hooked to the north PE.
+// DEBUG: Icarus/Verilator (`WAFER: no` for signed). After load+1 compute, psum must equal a*w. Dump load_w,wreg,a,psum. Not for Wafer (SV/signed/async rst or no matching lab).
 module l09_ex002 (input clk, input rst, input load,
    input signed [7:0] a0, input signed [7:0] a1,
    input signed [7:0] w00, input signed [7:0] w01, input signed [7:0] w10, input signed [7:0] w11,

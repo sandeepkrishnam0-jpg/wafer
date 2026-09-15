@@ -1,6 +1,7 @@
 # 8. How to run any example
 
-Every `levels/Lxx/rtl/exNNN.v` is self-contained. A compact testbench is wrapped in `` `ifdef SIM ``.
+Every `levels/Lxx/rtl/exNNN.v` is self-contained. A compact testbench is wrapped in `` `ifdef SIM ``. The header has `WHY` / `CLK` / `FAIL` / `DEBUG`; the prose answer key is `levels/Lxx/ANSWERS.md` and [clock-and-failure.md](clock-and-failure.md).
+
 
 ## Icarus
 

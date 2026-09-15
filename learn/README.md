@@ -17,7 +17,8 @@ This folder is a *guide*. It does not replace [Icarus](https://steveicarus.githu
 6. [HDL → FPGA / ASIC / VLSI flow](tools/vlsi-fpga-asic.md)
 7. [SoC, CPU, TPU — what the blocks are](tools/soc-cpu-tpu.md)
 8. [How to run any example](tools/how-to-run.md)
-9. **Levels (100 examples each)**
+9. [Clock, reasons, and failure analysis](tools/clock-and-failure.md) — **answer key**
+10. **Levels (100 examples each)** — each level has `ANSWERS.md`
 
 | Level | Theme | Typical I → O |
 |---|---|---|
@@ -32,7 +33,7 @@ This folder is a *guide*. It does not replace [Icarus](https://steveicarus.githu
 | [9](levels/L09/README.md) | FPGA / ASIC / TPU PE | activations, weights → MAC / psum |
 | [10](levels/L10/README.md) | Advanced SV SoC | parameterized tiles, assertions |
 
-10. [Worked mini-projects](projects/README.md)
+11. [Worked mini-projects](projects/README.md)
 
 ---
 

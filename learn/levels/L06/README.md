@@ -1,5 +1,7 @@
 # Level 06 — UART, SPI, PWM, GPIO, CRC
 
+**Answers:** [ANSWERS.md](ANSWERS.md) (why this RTL, clock, when it fails).
+
 **I/O law:** Time-serial pins reconstruct bytes. Busy/valid handshakes.
 
 **Tools:** Icarus (`./scripts/run_icarus.sh rtl/ex001.v`), Verilator, Wafer lab `uart` when the header says so.

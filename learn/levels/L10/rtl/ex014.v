@@ -4,6 +4,10 @@
 // REL: y<=a^b registered — SV-style parameter tile
 // RUN: icarus, verilator
 // WAFER: no
+// WHY: Parameterized / CPU-adjacent tiles: still flops + combo, but WIDTH and microarch state (tags, busy bits) add new failure modes.
+// CLK: Posedge for state (cache valid, scoreboard, SoC ROM stepper). Combo for hit/ALU y.
+// FAIL: WIDTH mismatch vs TB. Cache false hit without rst. set+clr same cycle order. Missing uart_stb pulse sample.
+// DEBUG: `verilator --lint-only -Wall`. SoC stub: 5 clocks → gpio=0xA5, uart_char=0x41 on stb. Not for Wafer (SV/signed/async rst or no matching lab).
 module l10_ex014 #(parameter W=12) (input clk, input rst, input [W-1:0] a, input [W-1:0] b, output reg [W-1:0] y);
   always @(posedge clk) begin
     if (rst) y <= {W{1'b0}};

@@ -4,6 +4,10 @@
 // REL: start loads {stop,data,start=0}; shift 10 bits; tx=sh[0] — Wafer UART lab
 // RUN: icarus, verilator, wafer
 // WAFER: uart
+// WHY: Serial IO = shifter + bit index FSM. GPIO/PWM are flops. CRC is an LFSR flop.
+// CLK: One bit per posedge in the UART lab (baud=clk). `tx` of the start bit is visible AFTER the start posedge. Idle=1.
+// FAIL: LSB-first vs MSB-first. Stop bit not 1 → framing error on a real UART. Non-printable bytes hidden in Wafer UART pane.
+// DEBUG: GTKWave tx: 1 then 0 (start) then data LSB-first then 1. Wafer UART: busy for 10 clocks.
 module l06_ex001 (input clk, input rst, input start, input [7:0] data, output tx, output busy);
   reg [3:0] bit_idx;
   reg [9:0] sh;

@@ -4,6 +4,10 @@
 // REL: load captures p; then s=q[0] while shifting
 // RUN: icarus, verilator, wafer
 // WAFER: blink
+// WHY: Shift register = flops with neighbor taps. UART/SPI are this plus a bit counter.
+// CLK: q updates on rising `clk` only. Hold `rst` for ≥1 posedge. Sample outputs on negedge to avoid TB races. Wafer Step = 1 period.
+// FAIL: Concat order `{q[6:0],din}` vs `{din,q[7:1]}` bit-reverses the byte.
+// DEBUG: Wave clk,rst,d,q. q must move one edge after d. Wafer blinker: led increments after Reset.
 module l03_ex008 (input clk, input rst, input load, input [7:0] p, output s);
   reg [7:0] q;
   assign s = q[0];

@@ -4,6 +4,10 @@
 // REL: store when valid_i & ready_i; drain when valid_o & ready_o
 // RUN: icarus, verilator, wafer
 // WAFER: blink
+// WHY: FSM = state flop + combo next/output. Encodes time as a discrete `st`.
+// CLK: State changes on posedge. Mealy outputs can toggle combinationally with `din`; Moore outputs wait a full cycle.
+// FAIL: Push when full overwrites or drops (ours drops by `ready_i=~full`). Simultaneous valid&ready both sides must be 1.
+// DEBUG: Dump `st` every posedge. Count clocks in timer FSMs. Wafer: keep clk/rst ports if you paste it.
 module l04_ex004 (input clk, input rst, input valid_i, input [7:0] data_i, input ready_o,
    output ready_i, output valid_o, output [7:0] data_o);
   reg full;

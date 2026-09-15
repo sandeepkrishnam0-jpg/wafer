@@ -4,6 +4,10 @@
 // REL: s+cout = a+b
 // RUN: icarus, verilator, wafer
 // WAFER: alu
+// WHY: Sum/carry split the + operator so you can cascade (ripple).
+// CLK: No clock. `y` tracks inputs in the same timestep (Icarus #1 delay is only TB spacing; Wafer combo settle).
+// FAIL: Dropping `cout` hides overflow. `{cout,sum}=a+b+cin` is 2 bits from three 1-bit adds.
+// DEBUG: Truth-table two vectors. Wafer ALU lab. GTKWave: a,b,y should be simultaneous.
 module l01_ex069 (input [1:0] a, input [1:0] b, output [1:0] s, output cout);
   assign {cout, s} = a + b;
 endmodule

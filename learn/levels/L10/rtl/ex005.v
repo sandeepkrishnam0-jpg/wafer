@@ -4,6 +4,10 @@
 // REL: 3-instr ROM prints 'A' then sets gpio — miniature PicoSoC
 // RUN: icarus, verilator, wafer
 // WAFER: pico
+// WHY: Parameterized / CPU-adjacent tiles: still flops + combo, but WIDTH and microarch state (tags, busy bits) add new failure modes.
+// CLK: Posedge for state (cache valid, scoreboard, SoC ROM stepper). Combo for hit/ALU y.
+// FAIL: uart_stb is 1 cycle; miss it if you only sample at the end. pc stuck in default HALT if rst skipped.
+// DEBUG: `verilator --lint-only -Wall`. SoC stub: 5 clocks → gpio=0xA5, uart_char=0x41 on stb.
 module l10_ex005 (input clk, input rst, output reg [7:0] gpio, output reg [7:0] uart_char, output reg uart_stb);
   reg [1:0] pc;
   reg [7:0] acc;

@@ -4,6 +4,10 @@
 // REL: ROM: LDI r0,5; ADD r0,r0,r0; OUT — gpio becomes 10
 // RUN: icarus, verilator, wafer
 // WAFER: pico
+// WHY: CPU = PC flop + combo decode of IR + RF/ALU/mem. One instr / posedge in these toys.
+// CLK: Fetch IR from imem[pc] (combo). Execute on posedge. PC NBA at end of that cycle. Reset PC=0, keep ROM.
+// FAIL: Double-write PC (jump then +1). Wrong bitfields. HALT still incrementing. X PC. Decode using NEW pc same cycle (skipped instr).
+// DEBUG: Probe pc, ir, op, gpio, uart_stb. Wafer PicoSoC: HELLO then pc loops at 15.
 module l07_ex004 (input clk, input rst, output reg [7:0] gpio, output [1:0] pc);
   reg [1:0] pc_r;
   reg [7:0] r0;

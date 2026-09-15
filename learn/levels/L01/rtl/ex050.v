@@ -4,6 +4,10 @@
 // REL: abcdefg active-high for digit
 // RUN: icarus, verilator, wafer
 // WAFER: alu
+// WHY: Decoder is a shifted one-hot; mutually exclusive outputs.
+// CLK: No clock. `y` tracks inputs in the same timestep (Icarus #1 delay is only TB spacing; Wafer combo settle).
+// FAIL: If `a` is X, `y` is X (not 'all zero'). Enable=0 must force all 0.
+// DEBUG: Truth-table two vectors. Wafer ALU lab. GTKWave: a,b,y should be simultaneous.
 module l01_ex050 (input [3:0] bcd, output [6:0] seg);
   assign seg =
     (bcd==4'd0) ? 7'b1111110 :

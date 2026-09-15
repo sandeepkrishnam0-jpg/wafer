@@ -4,6 +4,10 @@
 // REL: CPU issue logic: set on dispatch, clr on writeback
 // RUN: icarus, verilator
 // WAFER: no
+// WHY: Parameterized / CPU-adjacent tiles: still flops + combo, but WIDTH and microarch state (tags, busy bits) add new failure modes.
+// CLK: Posedge for state (cache valid, scoreboard, SoC ROM stepper). Combo for hit/ALU y.
+// FAIL: set and clr same idx: last assignment wins. Document the priority or use if/else.
+// DEBUG: `verilator --lint-only -Wall`. SoC stub: 5 clocks → gpio=0xA5, uart_char=0x41 on stb. Not for Wafer (SV/signed/async rst or no matching lab).
 module l10_ex004 (input clk, input rst, input set, input clr, input [1:0] idx, output [3:0] busy_vec);
   reg [3:0] busy;
   assign busy_vec = busy;

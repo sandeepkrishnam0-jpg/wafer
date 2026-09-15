@@ -4,6 +4,10 @@
 // REL: CPU store to UART data kicks start 1 cycle
 // RUN: icarus, verilator, wafer
 // WAFER: uart
+// WHY: SoC glue: combo address decode + clocked slave registers. Bus is just those ports at a posedge.
+// CLK: Master must hold addr/data/we through the slave's capturing posedge. AXI valid held until ready.
+// FAIL: Addr not in map (silent). Pulse valid for 1 cycle while ready=0. Two slaves one address. Arbiter starve.
+// DEBUG: Wave addr,we,data,gpio. Wafer Wishbone: gpio becomes nonzero after Run.
 module l08_ex005 (input clk, input rst, input we, input [7:0] wdata, output reg start, output reg [7:0] data);
   always @(posedge clk) begin
     if (rst) begin start<=0; data<=0; end

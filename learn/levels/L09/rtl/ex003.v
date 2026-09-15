@@ -4,6 +4,10 @@
 // REL: y = x<0 ? 0 : x  — TPU activation
 // RUN: icarus, verilator
 // WAFER: no
+// WHY: TPU PE registers a weight and MACs on later cycles; ASIC hygiene (2FF, reset sync, ICG) is about time, not Boolean function.
+// CLK: Combo. No clock.
+// FAIL: Unsigned compare `x<0` is always false. Need `signed`.
+// DEBUG: Icarus/Verilator (`WAFER: no` for signed). After load+1 compute, psum must equal a*w. Dump load_w,wreg,a,psum. Not for Wafer (SV/signed/async rst or no matching lab).
 module l09_ex003 (input signed [15:0] x, output signed [15:0] y);
   assign y = (x < 0) ? 16'sd0 : x;
 endmodule

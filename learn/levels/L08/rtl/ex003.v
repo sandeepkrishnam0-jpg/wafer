@@ -4,6 +4,10 @@
 // REL: grant one requester; last winner remembered
 // RUN: icarus, verilator, wafer
 // WAFER: wishbone
+// WHY: SoC glue: combo address decode + clocked slave registers. Bus is just those ports at a posedge.
+// CLK: Master must hold addr/data/we through the slave's capturing posedge. AXI valid held until ready.
+// FAIL: Grant is combo: changing r0/r1 the same cycle as last updates can glitch g0. Register grants for silicon.
+// DEBUG: Wave addr,we,data,gpio. Wafer Wishbone: gpio becomes nonzero after Run.
 module l08_ex003 (input clk, input rst, input r0, input r1, output g0, output g1);
   reg last;
   assign g0 = r0 && (!r1 || last==1'b1);

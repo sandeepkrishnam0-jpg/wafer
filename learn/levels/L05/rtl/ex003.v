@@ -4,6 +4,10 @@
 // REL: write if !full; read if !empty; count tracks fill
 // RUN: icarus, verilator, wafer
 // WAFER: wishbone
+// WHY: Memory is an array; write is clocked; these reads are combo (async). FIFO adds pointer flops.
+// CLK: Write lands at posedge when `we`. Combo `rdata` may still show OLD data in the write cycle until NBA.
+// FAIL: full=8 still accepting (we ignore wr). Empty read returns stale `mem[rptr]`. Don't use rdata when empty.
+// DEBUG: Wave we,addr,wdata,rdata,cnt. After write, check rdata on the NEXT negedge.
 module l05_ex003 (input clk, input rst, input wr, input rd, input [7:0] wdata,
    output [7:0] rdata, output empty, output full);
   reg [7:0] mem [0:7];

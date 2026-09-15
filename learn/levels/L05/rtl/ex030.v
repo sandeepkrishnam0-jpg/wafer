@@ -4,6 +4,10 @@
 // REL: write then read same addr
 // RUN: icarus, verilator, wafer
 // WAFER: wishbone
+// WHY: Memory is an array; write is clocked; these reads are combo (async). FIFO adds pointer flops.
+// CLK: Write lands at posedge when `we`. Combo `rdata` may still show OLD data in the write cycle until NBA.
+// FAIL: Overflow/underflow ignored (silent). Uninitialized mem → X. wr&&rd same cycle `cnt` order. ROM with X addr.
+// DEBUG: Wave we,addr,wdata,rdata,cnt. After write, check rdata on the NEXT negedge.
 module l05_ex030 (input clk, input we, input [2:0] addr, input [7:0] wdata, output [7:0] rdata);
   reg [7:0] mem [0:7];
   integer i;

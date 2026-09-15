@@ -4,6 +4,10 @@
 // REL: y=a<<1, cout=a[7]
 // RUN: icarus, verilator, wafer
 // WAFER: alu
+// WHY: Combinational gate/mux/adder bit: `assign` is a continuous Boolean, synthesized to LUT/gate, not a flop.
+// CLK: No clock. `y` tracks inputs in the same timestep (Icarus #1 delay is only TB spacing; Wafer combo settle).
+// FAIL: X in → X out; two drivers on `y`; expecting `y` to hold after inputs change; mux select glitch if used as a clock.
+// DEBUG: Truth-table two vectors. Wafer ALU lab. GTKWave: a,b,y should be simultaneous.
 module l01_ex075 (input [7:0] a, output [7:0] y, output cout);
   assign y = {a[6:0], 1'b0};
   assign cout = a[7];

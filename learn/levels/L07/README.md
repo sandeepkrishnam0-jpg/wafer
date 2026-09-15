@@ -1,5 +1,7 @@
 # Level 07 — CPU datapath and tiny cores
 
+**Answers:** [ANSWERS.md](ANSWERS.md) (why this RTL, clock, when it fails).
+
 **I/O law:** IR bits select ALU/RF/mem. PC is a flop.
 
 **Tools:** Icarus (`./scripts/run_icarus.sh rtl/ex001.v`), Verilator, Wafer lab `pico` when the header says so.

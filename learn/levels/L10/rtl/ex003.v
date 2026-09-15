@@ -4,6 +4,10 @@
 // REL: 4-line cache: hit if tag match & valid
 // RUN: icarus, verilator
 // WAFER: no
+// WHY: Parameterized / CPU-adjacent tiles: still flops + combo, but WIDTH and microarch state (tags, busy bits) add new failure modes.
+// CLK: Posedge for state (cache valid, scoreboard, SoC ROM stepper). Combo for hit/ALU y.
+// FAIL: idx=addr[1:0] collision: second write evicts first. Checking hit in the write cycle may be 0 until NBA sets valid.
+// DEBUG: `verilator --lint-only -Wall`. SoC stub: 5 clocks → gpio=0xA5, uart_char=0x41 on stb. Not for Wafer (SV/signed/async rst or no matching lab).
 module l10_ex003 (input clk, input rst, input we, input [7:0] addr, input [7:0] wdata,
    output hit, output [7:0] rdata);
   reg [3:0] valid;

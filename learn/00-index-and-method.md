@@ -24,9 +24,11 @@ Each level folder:
 ```
 levels/L0N/
   README.md     # notes, I/O laws, which tool
+  ANSWERS.md    # why the RTL, clock, failure analysis (all 100)
   CATALOG.md    # 100 one-line I/O summaries
-  rtl/exXXX.v   # the module (+ optional `ifdef SIM testbench)
+  rtl/exXXX.v   # module + WHY/CLK/FAIL/DEBUG header + `ifdef SIM TB
 ```
+
 
 ## 1.3 Suggested path (one evening each)
 
@@ -40,9 +42,10 @@ levels/L0N/
 
 ## 1.4 How to study one example
 
-1. Read `I:` / `O:` / `REL:` in the header.
-2. Predict `O` for two input vectors on paper.
-3. Simulate (Icarus or Wafer).
-4. If sequential, sketch `clk` and mark the posedge where `O` changes.
+1. Read `I:` / `O:` / `REL:` in the header — that is the contract.
+2. Read `WHY:` (why `assign` vs flop vs FSM) and `CLK:` (when `O` is legal).
+3. Predict `O` for two input vectors on paper. For sequential, draw **one** posedge.
+4. Simulate (Icarus or Wafer).
+5. If it mismatches, read `FAIL:` and `DEBUG:` then the level `ANSWERS.md`. Usual bugs: **blocking vs NBA**, **forgot reset**, **combo loop**, **sampled on the wrong edge**.
 
-If your prediction mismatches, the bug is almost always: **blocking vs NBA**, **forgot reset**, or **combo loop**.
+Master key: [clock-and-failure.md](tools/clock-and-failure.md).

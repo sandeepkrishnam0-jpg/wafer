@@ -4,6 +4,10 @@
 // REL: if load_w: wreg<=w; else psum_out<=psum_in+a*wreg; a_out<=a next hop
 // RUN: icarus, verilator
 // WAFER: no
+// WHY: TPU PE registers a weight and MACs on later cycles; ASIC hygiene (2FF, reset sync, ICG) is about time, not Boolean function.
+// CLK: load_w cycle: capture w, skip MAC. Next posedges: psum_out<=psum_in+a*wreg (1-cycle MAC latency). CDC: 2 posedges.
+// FAIL: MAC during load (old/new w). Unsigned* on signed data. Clock AND glitch. Using sync after 1 FF. psum width wrap.
+// DEBUG: Icarus/Verilator (`WAFER: no` for signed). After load+1 compute, psum must equal a*w. Dump load_w,wreg,a,psum. Not for Wafer (SV/signed/async rst or no matching lab).
 module l09_ex001 (input clk, input rst, input load_w, input signed [7:0] w, input signed [7:0] a,
    input signed [15:0] psum_in, output reg signed [15:0] psum_out, output reg signed [7:0] a_out);
   reg signed [7:0] wreg;
