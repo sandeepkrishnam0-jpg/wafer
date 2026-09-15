@@ -1,0 +1,213 @@
+import { create } from "zustand";
+import { Simulator, VerilogError, type CompileError, type Snapshot } from "@/lib/verilog";
+import { EXAMPLES, exampleById, type Example } from "@/lib/soc/examples";
+
+export type MobileTab = "code" | "die" | "waves" | "probe";
+
+type LabState = {
+  exampleId: string;
+  source: string;
+  example: Example;
+  sim: Simulator | null;
+  snap: Snapshot | null;
+  errors: CompileError[];
+  probes: string[];
+  drivers: Record<string, number>;
+  running: boolean;
+  helpOpen: boolean;
+  mobileTab: MobileTab;
+  dirty: boolean;
+  loadExample: (id: string) => void;
+  setSource: (source: string) => void;
+  compile: (opts?: { run?: boolean }) => void;
+  reset: () => void;
+  step: () => void;
+  run: (n?: number) => void;
+  stop: () => void;
+  toggleProbe: (name: string) => void;
+  setDriver: (name: string, value: number) => void;
+  setHelpOpen: (v: boolean) => void;
+  setMobileTab: (t: MobileTab) => void;
+};
+
+function applyDrivers(sim: Simulator, drivers: Record<string, number>): void {
+  for (const [name, value] of Object.entries(drivers)) {
+    try {
+      sim.poke(name, value);
+    } catch {
+      /* net may not exist yet */
+    }
+  }
+}
+
+function applyStimulus(sim: Simulator, example: Example, cycle: number): void {
+  if (!example.stimulus) return;
+  for (const s of example.stimulus) {
+    if (s.at === cycle) {
+      for (const [name, value] of Object.entries(s.poke)) {
+        try {
+          sim.poke(name, value);
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+  }
+}
+
+function bootExample(ex: Example, source?: string): Pick<LabState, "sim" | "snap" | "errors" | "probes" | "drivers"> {
+  const drivers: Record<string, number> = {};
+  for (const d of ex.drivers) drivers[d.name] = d.value;
+  try {
+    const sim = Simulator.fromSource(source ?? ex.source, ex.top);
+    sim.setProbes(ex.probes);
+    sim.resetHarness();
+    applyDrivers(sim, drivers);
+    const n = ex.runCycles;
+    for (let i = 0; i < n; i++) {
+      applyStimulus(sim, ex, sim.cycle + 1);
+      sim.stepCycle();
+    }
+    return { sim, snap: sim.snapshot(), errors: [], probes: [...ex.probes], drivers };
+  } catch (e) {
+    const err: CompileError =
+      e instanceof VerilogError
+        ? { line: e.line, col: e.col, message: e.message }
+        : { line: 1, col: 1, message: e instanceof Error ? e.message : String(e) };
+    return { sim: null, snap: null, errors: [err], probes: [...ex.probes], drivers };
+  }
+}
+
+const initial = exampleById("picocore");
+const booted = bootExample(initial);
+
+export const useLab = create<LabState>((set, get) => ({
+  exampleId: initial.id,
+  source: initial.source,
+  example: initial,
+  sim: booted.sim,
+  snap: booted.snap,
+  errors: booted.errors,
+  probes: booted.probes,
+  drivers: booted.drivers,
+  running: false,
+  helpOpen: false,
+  mobileTab: "die",
+  dirty: false,
+
+  loadExample: (id) => {
+    const ex = exampleById(id);
+    const next = bootExample(ex);
+    set({
+      exampleId: ex.id,
+      example: ex,
+      source: ex.source,
+      dirty: false,
+      running: false,
+      ...next,
+    });
+  },
+
+  setSource: (source) => set({ source, dirty: true }),
+
+  compile: ({ run = true } = {}) => {
+    const { source, example, drivers, probes } = get();
+    try {
+      const sim = Simulator.fromSource(source, example.top);
+      sim.setProbes(probes);
+      sim.resetHarness();
+      applyDrivers(sim, drivers);
+      if (run) {
+        for (let i = 0; i < example.runCycles; i++) {
+          applyStimulus(sim, example, sim.cycle + 1);
+          sim.stepCycle();
+        }
+      }
+      set({ sim, snap: sim.snapshot(), errors: [], dirty: false, running: false });
+    } catch (e) {
+      const err: CompileError =
+        e instanceof VerilogError
+          ? { line: e.line, col: e.col, message: e.message }
+          : { line: 1, col: 1, message: e instanceof Error ? e.message : String(e) };
+      set({ sim: null, snap: null, errors: [err], running: false });
+    }
+  },
+
+  reset: () => {
+    const { sim, example, drivers, probes } = get();
+    if (!sim) {
+      get().compile({ run: false });
+      return;
+    }
+    sim.setProbes(probes);
+    sim.resetHarness();
+    applyDrivers(sim, drivers);
+    set({ snap: sim.snapshot(), running: false });
+  },
+
+  step: () => {
+    const { sim, example, running } = get();
+    if (!sim) {
+      get().compile({ run: false });
+      return;
+    }
+    applyStimulus(sim, example, sim.cycle + 1);
+    sim.stepCycle();
+    set({ snap: sim.snapshot(), running: running && !sim.finished });
+  },
+
+  run: (n = 64) => {
+    const st = get();
+    if (!st.sim) {
+      st.compile({ run: false });
+    }
+    const { sim, example } = get();
+    if (!sim) return;
+    set({ running: true });
+    const target = sim.cycle + n;
+    const tick = () => {
+      const cur = get();
+      if (!cur.running || !cur.sim || cur.sim.finished || cur.sim.cycle >= target) {
+        set({ running: false, snap: cur.sim?.snapshot() ?? cur.snap });
+        return;
+      }
+      for (let i = 0; i < 4; i++) {
+        if (cur.sim.cycle >= target || cur.sim.finished) break;
+        applyStimulus(cur.sim, example, cur.sim.cycle + 1);
+        cur.sim.stepCycle();
+      }
+      set({ snap: cur.sim.snapshot() });
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  },
+
+  stop: () => set({ running: false }),
+
+  toggleProbe: (name) => {
+    const { probes, sim } = get();
+    const next = probes.includes(name) ? probes.filter((p) => p !== name) : [...probes, name];
+    if (sim) sim.setProbes(next);
+    set({ probes: next, snap: sim?.snapshot() ?? get().snap });
+  },
+
+  setDriver: (name, value) => {
+    const { drivers, sim } = get();
+    const next = { ...drivers, [name]: value };
+    if (sim) {
+      try {
+        sim.poke(name, value);
+        set({ drivers: next, snap: sim.snapshot() });
+        return;
+      } catch {
+        /* ignore */
+      }
+    }
+    set({ drivers: next });
+  },
+
+  setHelpOpen: (helpOpen) => set({ helpOpen }),
+  setMobileTab: (mobileTab) => set({ mobileTab }),
+}));
+
+export { EXAMPLES };
