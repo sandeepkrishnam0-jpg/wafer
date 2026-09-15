@@ -35,3 +35,8 @@ PicoSoC’s Makefile ([YosysHQ](https://github.com/YosysHQ/picorv32/blob/master/
 - **PPA** — power, performance, area after synthesis (not modeled in Wafer)
 
 None of these change the I/O *function*; they change **when** and **how reliably** the function meets silicon.
+
+## 6.4 Tape-out lab (100 projects)
+
+The worked path — NVIDIA/Google pipeline, 2026 nodes (N2/N3 vs SKY130), and 100 projects with Icarus/Verilator TBs — is **[tapeout/](../tapeout/README.md)**. Start at [06-from-examples.md](../tapeout/06-from-examples.md).
+

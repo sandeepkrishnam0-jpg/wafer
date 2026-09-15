@@ -4,6 +4,8 @@ Full labs you can type yourself. Each lists **inputs, outputs, and the relation*
 
 Use level examples as parts. Icarus first. Verilator when it lints. Wafer when the subset fits.
 
+**Next:** the full tape-out path (100 projects, SDC, OpenLane, NVIDIA/Google mapping) is in [`../tapeout/`](../tapeout/README.md). Harden **P100** there as a first GDS.
+
 ---
 
 ## P1 — Blink LED (easy, L03)

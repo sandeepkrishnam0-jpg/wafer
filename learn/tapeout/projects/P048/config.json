@@ -1,0 +1,10 @@
+{
+  "DESIGN_NAME": "dut",
+  "VERILOG_FILES": "dir::rtl.v",
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 20.0,
+  "PNR_SDC_FILE": "dir::sdc.tcl",
+  "SIGNOFF_SDC_FILE": "dir::sdc.tcl",
+  "FP_SIZING": "absolute",
+  "DIE_AREA": "0 0 160 100"
+}

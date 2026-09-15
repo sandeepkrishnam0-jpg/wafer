@@ -38,6 +38,7 @@ levels/L0N/
 4. L03 counter in all three.
 5. L06 UART — compare Wafer’s shifter vs Icarus VCD.
 6. L07 tiny CPU — Icarus first, Verilator for longer programs.
+7. **Tape-out path:** [tapeout/06-from-examples.md](tapeout/06-from-examples.md) — assemble P100 (heartbeat) then OpenLane/TinyTapeout. 100 projects with Icarus/Verilator TBs live in `tapeout/projects/`.
 7. L09 2×2 MAC — this is TPU thinking, not a Google TPU.
 
 ## 1.4 How to study one example

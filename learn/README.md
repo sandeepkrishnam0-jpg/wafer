@@ -34,6 +34,9 @@ This folder is a *guide*. It does not replace [Icarus](https://steveicarus.githu
 | [10](levels/L10/README.md) | Advanced SV SoC | parameterized tiles, assertions |
 
 11. [Worked mini-projects](projects/README.md)
+12. **[Tape-out: examples → real VLSI chip](tapeout/README.md)** — NVIDIA/Google pipeline, 2026 nm nodes, **100 projects** with TBs for Icarus / Verilator / Wafer
+
+Start tape-out at [tapeout/06-from-examples.md](tapeout/06-from-examples.md). Harden **P100** (heartbeat) before a CPU.
 
 ---
 
