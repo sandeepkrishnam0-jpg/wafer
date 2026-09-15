@@ -704,7 +704,9 @@ export class Simulator {
         return;
       case "repeat": {
         const n = this.evalExpr(stmt.count, scope).toInt() ?? 0;
-        for (let i = 0; i < n; i++) this.execStmt(stmt.body, scope, proc);
+        const limit = Math.min(Math.max(n, 0), 100_000);
+        if (n > 100_000) this.errors.push("repeat iteration limit");
+        for (let i = 0; i < limit; i++) this.execStmt(stmt.body, scope, proc);
         return;
       }
       case "delay":

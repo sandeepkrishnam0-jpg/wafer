@@ -1,11 +1,12 @@
 const ESC: Record<string, string> = {
-  "&": "&",
-  "<": "<",
-  ">": ">",
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
 };
 
 function esc(s: string): string {
-  return s.replace(/[&<>]/g, (c) => ESC[c] ?? c);
+  return s.replace(/[&<>"]/g, (c) => ESC[c] ?? c);
 }
 
 export function highlightVerilog(src: string): string {

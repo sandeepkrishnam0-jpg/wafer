@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { parseVerilog } from "./parser.ts";
 import { Simulator } from "./engine.ts";
 import { EXAMPLES } from "../soc/examples.ts";
+import { highlightVerilog } from "./highlight.ts";
 
 function boot(src: string, top?: string): Simulator {
   const sim = Simulator.fromSource(src, top);
@@ -97,5 +98,32 @@ describe("uart tx", () => {
     const tx = sim.peek("tx")!.toInt();
     assert.equal(busy, 1);
     assert.equal(tx, 0);
+  });
+});
+
+describe("highlighter", () => {
+  it("escapes HTML so editor overlay cannot execute markup", () => {
+    const html = highlightVerilog('<img src=x onerror=alert(1)> module m; endmodule');
+    assert.equal(html.includes("<img"), false);
+    assert.ok(html.includes("&lt;"));
+    assert.ok(html.includes("&gt;"));
+    assert.ok(html.includes('<span class="tok-kw">module</span>'));
+  });
+});
+
+describe("repeat cap", () => {
+  it("aborts a huge repeat instead of hanging", () => {
+    const sim = boot(`
+      module m;
+        integer n;
+        initial begin
+          n = 0;
+          repeat (200000) n = n + 1;
+        end
+      endmodule
+    `, "m");
+    const snap = sim.snapshot();
+    assert.ok(snap.errors.some((e) => e.includes("repeat iteration limit")), String(snap.errors));
+    assert.equal(sim.peek("n")!.toInt(), 100000);
   });
 });
