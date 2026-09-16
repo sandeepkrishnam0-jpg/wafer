@@ -127,3 +127,63 @@ describe("repeat cap", () => {
     assert.equal(sim.peek("n")!.toInt(), 100000);
   });
 });
+
+describe("subset extensions", () => {
+  it("accepts signed ports and wire inits", () => {
+    const sim = boot(`
+      module dut (input signed [7:0] a, output [7:0] y);
+        wire [7:0] t = a + 8'd1;
+        assign y = t;
+      endmodule
+    `, "dut");
+    sim.poke("a", 4);
+    assert.equal(sim.peek("y")!.toInt(), 5);
+  });
+
+  it("arithmetic shifts >>>", () => {
+    const sim = boot(`
+      module dut (input [7:0] a, output [7:0] y);
+        assign y = a >>> 3;
+      endmodule
+    `, "dut");
+    sim.poke("a", 0xf0);
+    assert.equal(sim.peek("y")!.toInt(), 0xfe);
+  });
+
+  it("localparam comma list", () => {
+    const mods = parseVerilog(`
+      module dut;
+        localparam S0=0, S1=1;
+      endmodule
+    `);
+    const params = mods[0]!.items.filter((it) => it.kind === "param");
+    assert.equal(params.length, 2);
+  });
+});
+
+describe("tapeout catalog", () => {
+  it("inverts P001 and brings up P100 id", async () => {
+    const { TAPEOUT } = await import("../soc/tapeout-catalog.ts");
+    const p001 = TAPEOUT.find((p) => p.id === "P001")!;
+    const inv = boot(p001.source, "dut");
+    inv.poke("a", 0);
+    assert.equal(inv.peek("y")!.toInt(), 1);
+    inv.poke("a", 1);
+    assert.equal(inv.peek("y")!.toInt(), 0);
+
+    const p100 = TAPEOUT.find((p) => p.id === "P100")!;
+    const kit = boot(p100.source, "dut");
+    kit.resetHarness();
+    kit.runCycles(8);
+    assert.equal(kit.peek("id")!.toInt(), 0xa5);
+  });
+
+  it("parses all 100 tape-out DUTs", async () => {
+    const { TAPEOUT } = await import("../soc/tapeout-catalog.ts");
+    assert.equal(TAPEOUT.length, 100);
+    for (const p of TAPEOUT) {
+      const mods = parseVerilog(p.source);
+      assert.ok(mods.some((m) => m.name === "dut"), p.id);
+    }
+  });
+});

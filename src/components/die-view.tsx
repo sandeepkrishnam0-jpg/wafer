@@ -31,8 +31,8 @@ export function DieView() {
   return (
     <div className="flex h-full min-h-0 flex-col bg-bg">
       <div className="flex h-9 shrink-0 items-center justify-between border-b border-border px-3">
-        <span className="font-mono text-[11px] tracking-wide text-muted uppercase">Silicon die</span>
-        <span className="font-mono text-[10px] text-faint">{example.top}</span>
+        <span className="font-mono text-2xs tracking-wide text-muted uppercase">Silicon die</span>
+        <span className="font-mono text-2xs text-faint">{example.top}</span>
       </div>
       <div className="relative min-h-0 flex-1 p-3">
         <svg viewBox="0 0 100 100" className="h-full w-full" role="img" aria-label="SoC floorplan">

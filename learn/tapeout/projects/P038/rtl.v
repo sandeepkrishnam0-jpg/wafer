@@ -1,5 +1,7 @@
 module dut (input clk, input rst, output r, output y, output g);
-  localparam R=0,G=1,Y=2;
+  localparam R=0;
+  localparam G=1;
+  localparam Y=2;
   reg [1:0] st; reg [2:0] tmr;
   assign r=(st==R); assign g=(st==G); assign y=(st==Y);
   always @(posedge clk) begin

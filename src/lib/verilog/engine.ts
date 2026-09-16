@@ -194,7 +194,13 @@ export class Simulator {
     const sim = new Simulator(map, topName, topScope);
     sim.elabModule(top, topScope, null, null);
     sim.clkName = sim.findNet("clk")?.name ?? null;
-    sim.rstName = sim.findNet("rst")?.name ?? sim.findNet("reset")?.name ?? sim.findNet("rst_n")?.name ?? null;
+    sim.rstName =
+      sim.findNet("rst")?.name ??
+      sim.findNet("reset")?.name ??
+      sim.findNet("rst_n")?.name ??
+      sim.findNet("rst_n_async")?.name ??
+      sim.findNet("rstn")?.name ??
+      null;
     sim.uartNet = sim.findNet("uart_char") ?? sim.findNet("uart_data") ?? null;
     sim.uartStb = sim.findNet("uart_stb") ?? sim.findNet("uart_fire") ?? sim.findNet("uart_we") ?? null;
     sim.runInitials();
@@ -263,11 +269,14 @@ export class Simulator {
       }
       n.prev = n.value;
     }
+    for (const p of this.procs) {
+      if (p.kind === "combo") p.dirty = true;
+    }
     this.runInitials();
     this.settle();
     if (this.rstName) {
       const rst = this.findNet(this.rstName)!;
-      const activeLow = /_n$/.test(this.rstName);
+      const activeLow = /_n/.test(this.rstName);
       this.writeNet(rst, Logic.fromInt(rst.width, activeLow ? 0 : 1));
     }
     this.settle();
@@ -298,7 +307,7 @@ export class Simulator {
     this.cycle++;
     if (this.rstName && this.cycle === 2) {
       const rst = this.findNet(this.rstName)!;
-      const activeLow = /_n$/.test(this.rstName);
+      const activeLow = /_n/.test(this.rstName);
       this.writeNet(rst, Logic.fromInt(rst.width, activeLow ? 1 : 0));
       this.settle();
     }
@@ -452,6 +461,11 @@ export class Simulator {
         };
         this.procs.push(proc);
         this.bindWatchers(proc);
+      } else if (it.kind === "netDecl") {
+        for (const n of it.names) {
+          if (!n.init) continue;
+          this.addAssign({ kind: "id", name: n.name, loc: n.loc }, n.init, scope);
+        }
       } else if (it.kind === "initial") {
         this.procs.push({
           id: this.procId++,
@@ -732,9 +746,13 @@ export class Simulator {
   }
 
   private execSys(name: string, args: Expr[], scope: Scope): void {
-    if (name === "finish" || name === "stop") {
+    if (name === "finish" || name === "stop" || name === "fatal") {
       this.finished = true;
-      this.console.push(`$finish at t=${this.time}`);
+      this.console.push(`$${name} at t=${this.time}`);
+      return;
+    }
+    if (name === "error") {
+      this.console.push(this.formatSys(args, scope) || "$error");
       return;
     }
     if (name === "display" || name === "write" || name === "strobe" || name === "monitor") {
@@ -929,6 +947,10 @@ export class Simulator {
             return l.shl(r);
           case ">>":
             return l.shr(r);
+          case "<<<":
+            return l.shl(r);
+          case ">>>":
+            return l.ashr(r);
           case "==":
           case "===":
             return l.eq(r);

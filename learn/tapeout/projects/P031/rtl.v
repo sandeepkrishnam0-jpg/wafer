@@ -1,5 +1,8 @@
 module dut (input clk, input rst, input din, output hit);
-  localparam S0=0,S1=1,S2=2,S3=3;
+  localparam S0=0;
+  localparam S1=1;
+  localparam S2=2;
+  localparam S3=3;
   reg [1:0] st;
   assign hit=(st==S3);
   always @(posedge clk) begin

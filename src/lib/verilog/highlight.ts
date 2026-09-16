@@ -12,7 +12,7 @@ function esc(s: string): string {
 export function highlightVerilog(src: string): string {
   const text = src.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
   const re =
-    /(\/\/[^\n]*)|(\/\*[\s\S]*?\*\/)|(`[^\n]*)|("(?:\\.|[^"\\])*")|(\$[A-Za-z_][A-Za-z0-9_$]*)|(\d*'s?[hHbBdDoO][0-9a-fA-FxXzZ_]+|'[01xXzZ]|\b\d+\b)|(\b(?:module|endmodule|input|output|inout|wire|reg|integer|parameter|localparam|always|initial|assign|begin|end|if|else|case|casex|casez|endcase|default|for|forever|repeat|while|posedge|negedge|or|and|not)\b)|([A-Za-z_][A-Za-z0-9_$]*)|([^\s])/g;
+    /(\/\/[^\n]*)|(\/\*[\s\S]*?\*\/)|(`[^\n]*)|("(?:\\.|[^"\\])*")|(\$[A-Za-z_][A-Za-z0-9_$]*)|(\d*'s?[hHbBdDoO][0-9a-fA-FxXzZ_]+|'[01xXzZ]|\b\d+\b)|(\b(?:module|endmodule|input|output|inout|wire|reg|integer|signed|unsigned|parameter|localparam|always|initial|assign|begin|end|if|else|case|casex|casez|endcase|default|for|forever|repeat|while|posedge|negedge|or|and|not)\b)|([A-Za-z_][A-Za-z0-9_$]*)|([^\s])/g;
   let out = "";
   let last = 0;
   let m: RegExpExecArray | null;

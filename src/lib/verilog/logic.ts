@@ -172,6 +172,20 @@ export class Logic {
     return new Logic(this.width, this.value >> BigInt(n), this.xz >> BigInt(n));
   }
 
+  ashr(amt: Logic): Logic {
+    if (amt.hasX) return Logic.x(this.width);
+    const n = Math.min(this.width, Number(amt.value & 0xffn));
+    if (n <= 0) return new Logic(this.width, this.value, this.xz);
+    const shifted = this.value >> BigInt(n);
+    const xz = this.xz >> BigInt(n);
+    const sign = (this.value >> BigInt(this.width - 1)) & 1n;
+    if (sign) {
+      const fill = ((1n << BigInt(n)) - 1n) << BigInt(this.width - n);
+      return new Logic(this.width, shifted | fill, xz);
+    }
+    return new Logic(this.width, shifted, xz);
+  }
+
   eq(o: Logic): Logic {
     const w = Math.max(this.width, o.width);
     const a = this.resize(w);

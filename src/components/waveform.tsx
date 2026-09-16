@@ -40,8 +40,8 @@ export function Waveform() {
   return (
     <div className="flex h-full min-h-0 flex-col bg-bg">
       <div className="flex h-9 shrink-0 items-center justify-between border-b border-border px-3">
-        <span className="font-mono text-[11px] tracking-wide text-muted uppercase">Waves</span>
-        <span className="font-mono text-[10px] tabular-nums text-faint">
+        <span className="font-mono text-2xs tracking-wide text-muted uppercase">Waves</span>
+        <span className="font-mono text-2xs tabular-nums text-faint">
           {snap ? `${snap.time} ns · ${waves.length} nets` : "no dump"}
           {cursor !== null ? ` · cursor ${cursor}` : ""}
         </span>

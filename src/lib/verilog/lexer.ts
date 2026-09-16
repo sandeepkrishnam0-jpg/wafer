@@ -27,6 +27,8 @@ const KEYWORDS = new Set([
   "wire",
   "reg",
   "integer",
+  "signed",
+  "unsigned",
   "parameter",
   "localparam",
   "always",
@@ -53,6 +55,8 @@ const KEYWORDS = new Set([
 ]);
 
 const TWO = [
+  ">>>",
+  "<<<",
   "===",
   "!==",
   "<<",

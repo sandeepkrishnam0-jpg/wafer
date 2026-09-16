@@ -32,6 +32,8 @@ const PREC: Record<string, number> = {
   ">=": 7,
   "<<": 8,
   ">>": 8,
+  "<<<": 8,
+  ">>>": 8,
   "+": 9,
   "-": 9,
   "*": 10,
@@ -128,7 +130,9 @@ export class Parser {
     this.expectOp(";");
     const items: Item[] = [];
     while (!this.checkKw("endmodule") && !this.check("eof")) {
-      items.push(this.parseItem());
+      const got = this.parseItem();
+      if (Array.isArray(got)) items.push(...got);
+      else items.push(got);
     }
     this.expectKw("endmodule");
     return { name, params, ports, items, loc };
@@ -196,7 +200,10 @@ export class Parser {
       dir = this.eat().value as Port["dir"];
     }
     let netType: Port["netType"] = null;
-    if (this.checkKw("wire") || this.checkKw("reg")) netType = this.eat().value as "wire" | "reg";
+    while (this.checkKw("wire") || this.checkKw("reg") || this.checkKw("signed") || this.checkKw("unsigned")) {
+      const v = this.eat().value;
+      if (v === "wire" || v === "reg") netType = v as "wire" | "reg";
+    }
     const packed = this.parsePacked();
     const names: Port["names"] = [];
     do {
@@ -245,20 +252,27 @@ export class Parser {
     return { msb, lsb };
   }
 
-  private parseItem(): Item {
+  private parseItem(): Item | Item[] {
     const loc = this.loc();
     if (this.checkKw("input") || this.checkKw("output") || this.checkKw("inout")) {
       return { kind: "portDecl", port: this.parsePortDecl(false) };
     }
     if (this.checkKw("wire") || this.checkKw("reg") || this.checkKw("integer")) {
       const netType = this.eat().value as "wire" | "reg" | "integer";
+      while (this.checkKw("signed") || this.checkKw("unsigned")) this.eat();
       const packed = netType === "integer" ? null : this.parsePacked();
-      const names: { name: string; unpacked: Range | null; loc: Loc }[] = [];
+      const names: { name: string; unpacked: Range | null; init: Expr | null; loc: Loc }[] = [];
       do {
         if (this.checkOp(",")) this.eat();
         const nloc = this.loc();
         const name = this.expectId().value;
-        names.push({ name, unpacked: this.parseUnpacked(), loc: nloc });
+        const unpacked = this.parseUnpacked();
+        let init: Expr | null = null;
+        if (this.checkOp("=")) {
+          this.eat();
+          init = this.parseExpr();
+        }
+        names.push({ name, unpacked, init, loc: nloc });
       } while (this.checkOp(","));
       this.expectOp(";");
       return { kind: "netDecl", netType, packed, names, loc };
@@ -266,12 +280,17 @@ export class Parser {
     if (this.checkKw("parameter") || this.checkKw("localparam")) {
       const local = this.checkKw("localparam");
       this.eat();
-      const nloc = this.loc();
-      const name = this.expectId().value;
-      this.expectOp("=");
-      const value = this.parseExpr();
+      const bunch: Item[] = [];
+      do {
+        if (this.checkOp(",")) this.eat();
+        const nloc = this.loc();
+        const name = this.expectId().value;
+        this.expectOp("=");
+        const value = this.parseExpr();
+        bunch.push({ kind: "param", param: { name, value, loc: nloc }, local });
+      } while (this.checkOp(","));
       this.expectOp(";");
-      return { kind: "param", param: { name, value, loc: nloc }, local };
+      return bunch.length === 1 ? bunch[0]! : bunch;
     }
     if (this.checkKw("assign")) {
       this.eat();

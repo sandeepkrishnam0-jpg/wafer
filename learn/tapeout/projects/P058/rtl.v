@@ -1,3 +1,4 @@
-module dut (input signed [15:0] x, output signed [15:0] y);
-  assign y = (x<0) ? 16'sd0 : x;
+module dut (input [15:0] x, output [15:0] y);
+  // Two's-complement ReLU: MSB is the sign (same as `x < 0` when signed).
+  assign y = x[15] ? 16'd0 : x;
 endmodule

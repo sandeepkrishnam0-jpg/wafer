@@ -33,6 +33,13 @@ export type Example = {
   die: { blocks: DieBlock[]; links: DieLink[] };
   memViews: string[];
   isa?: boolean;
+  chapter?: "lab" | "tapeout";
+  diff?: string;
+  contract?: { i: string; o: string; rel: string };
+  why?: string;
+  clkNote?: string;
+  fail?: string;
+  flow?: string;
 };
 
 const BLINK = `// GPIO blinker — 8-bit free-running counter on the pad ring.

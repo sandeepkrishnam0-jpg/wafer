@@ -8,12 +8,7 @@ export function HelpPanel() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
-      <button
-        type="button"
-        className="absolute inset-0 bg-bg/70"
-        aria-label="Close help"
-        onClick={() => setOpen(false)}
-      />
+      <button type="button" className="absolute inset-0 bg-bg/70" aria-label="Close help" onClick={() => setOpen(false)} />
       <div
         role="dialog"
         aria-labelledby="help-title"
@@ -32,31 +27,40 @@ export function HelpPanel() {
         </div>
         <div className="space-y-4 text-sm leading-relaxed text-muted">
           <p>
-            Wafer is a browser RTL simulator. It elaborates a Verilog-2001 subset, then steps an
-            Icarus-style event queue: combinational settle, posedge processes, non-blocking updates.
+            Wafer elaborates a Verilog-2001 subset in the browser, then steps an Icarus-style event queue:
+            combinational settle, posedge processes, non-blocking updates. It is the RTL + Sim stage of a tape-out —
+            not Magic DRC.
           </p>
           <div>
-            <h3 className="mb-1 font-medium text-fg">Open-source lineage</h3>
+            <h3 className="mb-1 font-medium text-fg">Workspaces</h3>
             <ul className="list-disc space-y-1 pl-4">
-              <li>Event queue after Icarus Verilog / IEEE 1364</li>
-              <li>Hierarchy flatten after Yosys</li>
-              <li>Wave dump after GTKWave</li>
-              <li>PicoSoC / PicoRV32-inspired tiny core (Clifford Wolf)</li>
-              <li>Wishbone-style addr/data/we fabric</li>
+              <li>
+                <strong className="text-fg">Labs</strong> — PicoSoC, Wishbone, UART, ALU, blinker.
+              </li>
+              <li>
+                <strong className="text-fg">Tape-out</strong> — 100 RTL projects (P001–P100). Pick from the catalog,
+                then Elaborate / Reset / Step the DUT. Ctrl/⌘K searches.
+              </li>
+              <li>
+                <strong className="text-fg">Handbook</strong> — textbook of chip-design problems (symptom → cause →
+                fix). Open the linked Pxxx to simulate it.
+              </li>
             </ul>
-          </div>
-          <div>
-            <h3 className="mb-1 font-medium text-fg">Supported subset</h3>
-            <p>
-              module, ANSI ports, wire/reg/integer, memories, assign, always @(*) and posedge,
-              initial, if/else, case, for, blocking and NBA, concat, part-select, $display / $finish.
-            </p>
           </div>
           <div>
             <h3 className="mb-1 font-medium text-fg">Transport</h3>
             <p>
-              Elaborate compiles the buffer. Reset pulses rst for two cycles. Step is one clock.
-              Run advances 64 cycles. Click a net on the die to add it to the dump.
+              Elaborate compiles the buffer. Reset pulses rst for two cycles. Step is one clock. Run advances 64
+              cycles. Click a net on the die to dump it. Paste only <code className="text-fg">rtl.v</code> — testbenches
+              stay in Icarus/Verilator. Pipeline chips (Spec…GDS) open the matching handbook article.
+            </p>
+          </div>
+          <div>
+            <h3 className="mb-1 font-medium text-fg">Subset</h3>
+            <p>
+              {
+                "module, ANSI ports, signed (ignored as 2's-complement bits), wire/reg init, memories, assign, always @(*) / posedge, initial, if/else, case, for, NBA, concat, arithmetic >>>, $display / $finish."
+              }
             </p>
           </div>
         </div>

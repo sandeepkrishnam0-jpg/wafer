@@ -24,7 +24,7 @@ export type Module = {
 
 export type Item =
   | { kind: "portDecl"; port: Port }
-  | { kind: "netDecl"; netType: "wire" | "reg" | "integer"; packed: Range | null; names: { name: string; unpacked: Range | null; loc: Loc }[]; loc: Loc }
+  | { kind: "netDecl"; netType: "wire" | "reg" | "integer"; packed: Range | null; names: { name: string; unpacked: Range | null; init: Expr | null; loc: Loc }[]; loc: Loc }
   | { kind: "param"; param: Param; local: boolean }
   | { kind: "assign"; lhs: LValue; rhs: Expr; loc: Loc }
   | { kind: "always"; sens: Sens[]; body: Stmt; loc: Loc }

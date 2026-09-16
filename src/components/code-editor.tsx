@@ -34,15 +34,15 @@ export function CodeEditor() {
     <div className="flex h-full min-h-0 flex-col bg-bg">
       <div className="flex h-9 shrink-0 items-center justify-between border-b border-border px-3">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-[11px] tracking-wide text-muted uppercase">
+          <span className="font-mono text-2xs tracking-wide text-muted uppercase">
             {example.top}.v
           </span>
           {dirty && <span className="size-1.5 rounded-full bg-warn" title="Uncompiled edits" />}
         </div>
-        <span className="hidden font-mono text-[10px] text-faint sm:inline">Ctrl/⌘ + Enter to elaborate</span>
+        <span className="hidden font-mono text-2xs text-faint sm:inline">Ctrl/⌘ + Enter to elaborate</span>
       </div>
       {errors.length > 0 && (
-        <div className="border-b border-danger/30 bg-danger/10 px-3 py-2 font-mono text-[11px] text-danger">
+        <div className="border-b border-danger/30 bg-danger/10 px-3 py-2 font-mono text-2xs text-danger">
           {errors.map((e, i) => (
             <div key={`${e.line}-${i}`}>
               {e.line}:{e.col} {e.message}
@@ -53,7 +53,7 @@ export function CodeEditor() {
       <div className="relative min-h-0 flex-1">
         <div
           ref={gutterRef}
-          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 overflow-hidden border-r border-border bg-surface pt-3 font-mono text-[12.5px] leading-[1.55] text-faint"
+          className="editor-gutter pointer-events-none absolute inset-y-0 left-0 z-10 w-10 overflow-hidden border-r border-border bg-surface pt-3 text-faint"
         >
           {Array.from({ length: lines }, (_, i) => (
             <span
@@ -93,8 +93,9 @@ export function CodeEditor() {
               });
             }
           }}
-          className="editor-area absolute inset-0 z-20 resize-none bg-transparent pt-3 pr-3 pb-8 pl-12 text-transparent caret-fg outline-none"
+          className="editor-area absolute inset-0 z-20 resize-none bg-transparent pt-3 pr-3 pb-8 pl-12 text-transparent outline-none"
           aria-label="Verilog source"
+          suppressHydrationWarning
         />
       </div>
     </div>

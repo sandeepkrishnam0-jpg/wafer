@@ -1,10 +1,13 @@
 import { create } from "zustand";
 import { Simulator, VerilogError, type CompileError, type Snapshot } from "@/lib/verilog";
 import { EXAMPLES, exampleById, type Example } from "@/lib/soc/examples";
+import { tapeoutById, tapeoutToExample } from "@/lib/soc/tapeout";
 
-export type MobileTab = "code" | "die" | "waves" | "probe";
+export type MobileTab = "code" | "die" | "waves" | "probe" | "list";
+export type Workspace = "lab" | "tapeout" | "book";
 
 type LabState = {
+  workspace: Workspace;
   exampleId: string;
   source: string;
   example: Example;
@@ -17,7 +20,12 @@ type LabState = {
   helpOpen: boolean;
   mobileTab: MobileTab;
   dirty: boolean;
+  bookQuery: string;
+  bookId: string;
+  pickerOpen: boolean;
+  setWorkspace: (w: Workspace) => void;
   loadExample: (id: string) => void;
+  loadTapeout: (id: string) => void;
   setSource: (source: string) => void;
   compile: (opts?: { run?: boolean }) => void;
   reset: () => void;
@@ -28,6 +36,9 @@ type LabState = {
   setDriver: (name: string, value: number) => void;
   setHelpOpen: (v: boolean) => void;
   setMobileTab: (t: MobileTab) => void;
+  setBookQuery: (q: string) => void;
+  setBookId: (id: string) => void;
+  setPickerOpen: (v: boolean) => void;
 };
 
 function applyDrivers(sim: Simulator, drivers: Record<string, number>): void {
@@ -82,6 +93,7 @@ const initial = exampleById("picocore");
 const booted = bootExample(initial);
 
 export const useLab = create<LabState>((set, get) => ({
+  workspace: "lab",
   exampleId: initial.id,
   source: initial.source,
   example: initial,
@@ -92,18 +104,51 @@ export const useLab = create<LabState>((set, get) => ({
   drivers: booted.drivers,
   running: false,
   helpOpen: false,
-  mobileTab: "die",
+  mobileTab: "list",
   dirty: false,
+  bookQuery: "",
+  bookId: "",
+  pickerOpen: false,
+
+  setWorkspace: (workspace) => {
+    set({ workspace, pickerOpen: false, running: false });
+    if (workspace === "tapeout" && get().example.chapter !== "tapeout") {
+      get().loadTapeout("P100");
+      set({ mobileTab: "list" });
+    } else if (workspace === "lab" && get().example.chapter === "tapeout") {
+      get().loadExample("picocore");
+    } else if (workspace === "tapeout") {
+      set({ mobileTab: "list" });
+    }
+  },
 
   loadExample: (id) => {
     const ex = exampleById(id);
     const next = bootExample(ex);
     set({
+      workspace: "lab",
       exampleId: ex.id,
       example: ex,
       source: ex.source,
       dirty: false,
       running: false,
+      pickerOpen: false,
+      ...next,
+    });
+  },
+
+  loadTapeout: (id) => {
+    const ex = tapeoutToExample(tapeoutById(id));
+    const next = bootExample(ex);
+    set({
+      workspace: "tapeout",
+      exampleId: ex.id,
+      example: ex,
+      source: ex.source,
+      dirty: false,
+      running: false,
+      pickerOpen: false,
+      mobileTab: "code",
       ...next,
     });
   },
@@ -134,7 +179,7 @@ export const useLab = create<LabState>((set, get) => ({
   },
 
   reset: () => {
-    const { sim, example, drivers, probes } = get();
+    const { sim, drivers, probes } = get();
     if (!sim) {
       get().compile({ run: false });
       return;
@@ -208,6 +253,9 @@ export const useLab = create<LabState>((set, get) => ({
 
   setHelpOpen: (helpOpen) => set({ helpOpen }),
   setMobileTab: (mobileTab) => set({ mobileTab }),
+  setBookQuery: (bookQuery) => set({ bookQuery }),
+  setBookId: (bookId) => set({ bookId, workspace: "book" }),
+  setPickerOpen: (pickerOpen) => set({ pickerOpen }),
 }));
 
 export { EXAMPLES };

@@ -1,6 +1,10 @@
 import { useEffect } from "react";
 import {
+  BookOpen,
+  ChevronDown,
   CircleHelp,
+  Cpu,
+  Layers,
   Pause,
   Play,
   RotateCcw,
@@ -10,24 +14,38 @@ import {
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { CodeEditor } from "@/components/code-editor";
 import { DieView } from "@/components/die-view";
+import { FlowStrip } from "@/components/flow-strip";
+import { HandbookView } from "@/components/handbook-view";
 import { HelpPanel } from "@/components/help-panel";
 import { InspectPanel } from "@/components/inspect-panel";
+import { ProjectPicker } from "@/components/project-picker";
+import { TapeoutList } from "@/components/tapeout-list";
 import { Button } from "@/components/ui/button";
 import { WaferMark } from "@/components/wafer-mark";
 import { Waveform } from "@/components/waveform";
-import { EXAMPLES, useLab, type MobileTab } from "@/lib/lab-store";
+import { articlesForProject } from "@/lib/handbook";
+import { EXAMPLES, useLab, type MobileTab, type Workspace } from "@/lib/lab-store";
+import { TAPEOUT } from "@/lib/soc/tapeout";
 import { cn } from "@/lib/utils";
 
 const TABS: { id: MobileTab; label: string }[] = [
+  { id: "list", label: "List" },
   { id: "code", label: "RTL" },
   { id: "die", label: "Die" },
   { id: "waves", label: "Waves" },
   { id: "probe", label: "Probe" },
 ];
 
+const WORKSPACES: { id: Workspace; label: string; icon: typeof Cpu }[] = [
+  { id: "lab", label: "Labs", icon: Cpu },
+  { id: "tapeout", label: "Tape-out", icon: Layers },
+  { id: "book", label: "Handbook", icon: BookOpen },
+];
+
 export function LabShell() {
+  const workspace = useLab((s) => s.workspace);
+  const setWorkspace = useLab((s) => s.setWorkspace);
   const exampleId = useLab((s) => s.exampleId);
-  const loadExample = useLab((s) => s.loadExample);
   const compile = useLab((s) => s.compile);
   const reset = useLab((s) => s.reset);
   const step = useLab((s) => s.step);
@@ -40,11 +58,22 @@ export function LabShell() {
   const setMobileTab = useLab((s) => s.setMobileTab);
   const setHelpOpen = useLab((s) => s.setHelpOpen);
   const example = useLab((s) => s.example);
+  const setPickerOpen = useLab((s) => s.setPickerOpen);
+  const setBookId = useLab((s) => s.setBookId);
+  const related = example.chapter === "tapeout" ? articlesForProject(example.id) : [];
+
+  const labName = EXAMPLES.find((e) => e.id === exampleId)?.name;
+  const tapeTitle = TAPEOUT.find((p) => p.id === exampleId)?.title;
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const tag = (e.target as HTMLElement | null)?.tagName;
       const inField = tag === "TEXTAREA" || tag === "INPUT";
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        if (workspace !== "book") setPickerOpen(true);
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
         e.preventDefault();
         compile();
@@ -61,141 +90,213 @@ export function LabShell() {
       } else if (e.key === "Escape") {
         stop();
         setHelpOpen(false);
+        setPickerOpen(false);
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [compile, step, run, stop, running, setHelpOpen]);
+  }, [compile, step, run, stop, running, setHelpOpen, setPickerOpen, workspace]);
 
   return (
     <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-bg text-fg">
-      <header className="flex shrink-0 items-center gap-2 border-b border-border px-2 py-1.5 md:px-3">
+      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-2 md:px-3">
         <WaferMark className="size-7 shrink-0" />
-        <div className="min-w-0">
-          <div className="flex items-baseline gap-2">
-            <h1 className="text-sm font-medium tracking-tight">Wafer</h1>
-            <span className="hidden text-[11px] text-muted sm:inline">Open Verilog SoC Lab</span>
-          </div>
-        </div>
-        <div className="ml-auto hidden min-w-0 items-center gap-1 overflow-x-auto scrollbar-thin md:flex md:flex-nowrap">
-          {EXAMPLES.map((ex) => (
-            <Button
-              key={ex.id}
-              variant={ex.id === exampleId ? "primary" : "ghost"}
-              size="sm"
-              onClick={() => loadExample(ex.id)}
-            >
-              {ex.name}
-            </Button>
-          ))}
-        </div>
-        <Button variant="ghost" size="icon-sm" className="ml-1 md:ml-2" onClick={() => setHelpOpen(true)} aria-label="Help">
+        <h1 className="hidden text-sm font-medium tracking-tight sm:block">Wafer</h1>
+
+        <nav className="flex items-center rounded-md border border-border bg-surface p-0.5" aria-label="Workspace">
+          {WORKSPACES.map((w) => {
+            const Icon = w.icon;
+            const on = workspace === w.id;
+            return (
+              <button
+                key={w.id}
+                type="button"
+                onClick={() => setWorkspace(w.id)}
+                aria-label={w.label}
+                aria-current={on ? "page" : undefined}
+                title={w.label}
+                className={cn(
+                  "inline-flex h-9 items-center gap-1.5 rounded-sm px-2 text-xs font-medium sm:px-2.5",
+                  on ? "bg-elevated text-fg" : "text-muted hover:text-fg",
+                )}
+              >
+                <Icon className="size-3.5" />
+                <span className="text-2xs sm:text-xs">{w.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {workspace !== "book" && (
+          <button
+            type="button"
+            onClick={() => setPickerOpen(true)}
+            className="flex min-w-0 max-w-40 items-center gap-1.5 rounded-md border border-border bg-surface px-2 h-9 text-left hover:bg-elevated sm:max-w-xs"
+          >
+            <span className="truncate font-mono text-xs text-fg">
+              {workspace === "tapeout" ? exampleId : labName ?? example.name}
+            </span>
+            <span className="hidden truncate text-2xs text-muted md:inline">
+              {workspace === "tapeout" ? tapeTitle : null}
+            </span>
+            <ChevronDown className="ml-auto size-3.5 shrink-0 text-faint" />
+          </button>
+        )}
+
+        <Button variant="ghost" size="icon-sm" className="ml-auto" onClick={() => setHelpOpen(true)} aria-label="Help">
           <CircleHelp className="size-4" />
         </Button>
       </header>
 
-      <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border px-2 py-1.5 md:hidden scrollbar-thin">
-        {EXAMPLES.map((ex) => (
-          <Button
-            key={ex.id}
-            variant={ex.id === exampleId ? "primary" : "outline"}
-            size="sm"
-            onClick={() => loadExample(ex.id)}
-          >
-            {ex.name}
-          </Button>
-        ))}
-      </div>
-
-      <div className="flex shrink-0 items-center gap-1.5 border-b border-border px-2 py-1.5 md:px-3">
-        <Button variant="primary" size="sm" onClick={() => compile()} className="min-h-10 md:min-h-8">
-          Elaborate
-        </Button>
-        <Button variant="outline" size="sm" onClick={reset} className="min-h-10 md:min-h-8" aria-label="Reset">
-          <RotateCcw className="size-3.5" />
-          <span className="hidden sm:inline">Reset</span>
-        </Button>
-        <Button variant="outline" size="sm" onClick={step} className="min-h-10 md:min-h-8" aria-label="Step clock">
-          <SkipForward className="size-3.5" />
-          <span className="hidden sm:inline">Step</span>
-        </Button>
-        {running ? (
-          <Button variant="outline" size="sm" onClick={stop} className="min-h-10 md:min-h-8">
-            <Pause className="size-3.5" />
-            Stop
-          </Button>
-        ) : (
-          <Button variant="phosphor" size="sm" onClick={() => run(64)} className="min-h-10 md:min-h-8">
-            <Play className="size-3.5" />
-            Run
-          </Button>
-        )}
-        <div className="ml-auto flex items-center gap-3 font-mono text-[11px] tabular-nums text-muted">
-          {errors.length > 0 && <span className="text-danger">{errors.length} err</span>}
-          <span>cyc {snap?.cycle ?? 0}</span>
-          <span className="hidden sm:inline">{snap?.time ?? 0} ns</span>
-          {snap?.finished && (
-            <span className="inline-flex items-center gap-1 text-warn">
-              <Square className="size-2.5 fill-warn" /> $finish
-            </span>
-          )}
-        </div>
-      </div>
-
-      <p className="hidden border-b border-border px-3 py-1.5 text-[12px] text-muted md:block">{example.blurb}</p>
-
-      <div className="hidden min-h-0 flex-1 md:flex">
-        <Group orientation="horizontal" className="h-full w-full" defaultLayout={{ main: 58, side: 42 }}>
-          <Panel id="main" minSize="28">
-            <Group orientation="vertical" className="h-full" defaultLayout={{ editor: 58, waves: 42 }}>
-              <Panel id="editor" minSize="22">
-                <CodeEditor />
-              </Panel>
-              <Separator className="h-px bg-border data-active:bg-accent" />
-              <Panel id="waves" minSize="18">
-                <Waveform />
-              </Panel>
-            </Group>
-          </Panel>
-          <Separator className="w-px bg-border data-active:bg-accent" />
-          <Panel id="side" minSize="24">
-            <Group orientation="vertical" className="h-full" defaultLayout={{ die: 56, probe: 44 }}>
-              <Panel id="die" minSize="24">
-                <DieView />
-              </Panel>
-              <Separator className="h-px bg-border data-active:bg-accent" />
-              <Panel id="probe" minSize="18">
-                <InspectPanel />
-              </Panel>
-            </Group>
-          </Panel>
-        </Group>
-      </div>
-
-      <div className="min-h-0 flex-1 md:hidden">
-        {mobileTab === "code" && <CodeEditor />}
-        {mobileTab === "die" && <DieView />}
-        {mobileTab === "waves" && <Waveform />}
-        {mobileTab === "probe" && <InspectPanel />}
-      </div>
-
-      <nav className="flex shrink-0 border-t border-border md:hidden">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setMobileTab(t.id)}
-            className={cn(
-              "h-12 flex-1 font-mono text-[11px] tracking-wide uppercase",
-              mobileTab === t.id ? "bg-elevated text-fg" : "text-muted",
+      {workspace === "book" ? (
+        <HandbookView />
+      ) : (
+        <>
+          <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-border px-2 md:h-10 md:px-3">
+            <Button variant="primary" size="sm" onClick={() => compile()} className="min-h-10 md:min-h-8">
+              Elaborate
+            </Button>
+            <Button variant="outline" size="sm" onClick={reset} className="min-h-10 md:min-h-8" aria-label="Reset">
+              <RotateCcw className="size-3.5" />
+              <span className="hidden sm:inline">Reset</span>
+            </Button>
+            <Button variant="outline" size="sm" onClick={step} className="min-h-10 md:min-h-8" aria-label="Step clock">
+              <SkipForward className="size-3.5" />
+              <span className="hidden sm:inline">Step</span>
+            </Button>
+            {running ? (
+              <Button variant="outline" size="sm" onClick={stop} className="min-h-10 md:min-h-8">
+                <Pause className="size-3.5" />
+                Stop
+              </Button>
+            ) : (
+              <Button variant="phosphor" size="sm" onClick={() => run(64)} className="min-h-10 md:min-h-8">
+                <Play className="size-3.5" />
+                Run
+              </Button>
             )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </nav>
+            <div className="ml-auto flex items-center gap-3 font-mono text-2xs tabular-nums text-muted">
+              {errors.length > 0 && <span className="text-danger">{errors.length} err</span>}
+              <span>cyc {snap?.cycle ?? 0}</span>
+              <span className="hidden sm:inline">{snap?.time ?? 0} ns</span>
+              {snap?.finished && (
+                <span className="inline-flex items-center gap-1 text-warn">
+                  <Square className="size-2.5 fill-warn" /> $finish
+                </span>
+              )}
+            </div>
+          </div>
 
+          <FlowStrip />
+
+          <div className="hidden shrink-0 border-b border-border px-3 py-1.5 md:block">
+            <div className="flex items-start gap-3">
+              <p className="min-w-0 flex-1 truncate text-xs text-muted">{example.blurb}</p>
+              {related.length > 0 && (
+                <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                  {related.slice(0, 4).map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      onClick={() => setBookId(a.id)}
+                      className="h-7 rounded-sm border border-border px-2 font-mono text-2xs text-muted hover:text-fg"
+                    >
+                      {a.title}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="hidden min-h-0 flex-1 md:flex">
+            {workspace === "tapeout" && (
+              <aside className="flex w-56 shrink-0 flex-col border-r border-border min-h-0 lg:w-64">
+                <TapeoutList />
+              </aside>
+            )}
+            <Group orientation="horizontal" className="h-full w-full" defaultLayout={{ main: 58, side: 42 }}>
+              <Panel id="main" minSize="28">
+                <Group orientation="vertical" className="h-full" defaultLayout={{ editor: 58, waves: 42 }}>
+                  <Panel id="editor" minSize="22">
+                    <CodeEditor />
+                  </Panel>
+                  <Separator className="h-px bg-border data-active:bg-accent" />
+                  <Panel id="waves" minSize="18">
+                    <Waveform />
+                  </Panel>
+                </Group>
+              </Panel>
+              <Separator className="w-px bg-border data-active:bg-accent" />
+              <Panel id="side" minSize="24">
+                <Group orientation="vertical" className="h-full" defaultLayout={{ die: 56, probe: 44 }}>
+                  <Panel id="die" minSize="24">
+                    <DieView />
+                  </Panel>
+                  <Separator className="h-px bg-border data-active:bg-accent" />
+                  <Panel id="probe" minSize="18">
+                    <InspectPanel />
+                  </Panel>
+                </Group>
+              </Panel>
+            </Group>
+          </div>
+
+          <div className="min-h-0 flex-1 md:hidden">
+            {mobileTab === "list" && (workspace === "tapeout" ? <TapeoutList onPick={() => setMobileTab("code")} /> : <MobileLabs />)}
+            {mobileTab === "code" && <CodeEditor />}
+            {mobileTab === "die" && <DieView />}
+            {mobileTab === "waves" && <Waveform />}
+            {mobileTab === "probe" && <InspectPanel />}
+          </div>
+
+          <nav className="flex shrink-0 border-t border-border bg-surface md:hidden" aria-label="Lab views">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setMobileTab(t.id)}
+                className={cn(
+                  "relative h-12 flex-1 font-mono text-2xs tracking-wide uppercase",
+                  mobileTab === t.id ? "text-fg" : "text-muted",
+                )}
+              >
+                {mobileTab === t.id && <span className="absolute inset-x-3 top-0 h-0.5 bg-accent" />}
+                {t.label}
+              </button>
+            ))}
+          </nav>
+        </>
+      )}
+
+      <ProjectPicker />
       <HelpPanel />
     </div>
+  );
+}
+
+function MobileLabs() {
+  const loadExample = useLab((s) => s.loadExample);
+  const exampleId = useLab((s) => s.exampleId);
+  const setMobileTab = useLab((s) => s.setMobileTab);
+
+  return (
+    <ul className="h-full overflow-auto p-2 scrollbar-thin">
+      {EXAMPLES.map((ex) => (
+        <li key={ex.id}>
+          <button
+            type="button"
+            onClick={() => {
+              loadExample(ex.id);
+              setMobileTab("code");
+            }}
+            className={cn("w-full rounded-md px-3 py-3 text-left", ex.id === exampleId ? "bg-elevated" : "")}
+          >
+            <div className="text-sm font-medium">{ex.name}</div>
+            <div className="text-xs text-muted">{ex.blurb}</div>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
