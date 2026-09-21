@@ -13,6 +13,7 @@
 | [PROJECTS.md](PROJECTS.md) | Catalog of **100 projects** (beginner → SoC/TPU) |
 | [projects/Pxxx/](projects/) | RTL + testbench + SDC + OpenLane JSON + failure notes per project |
 | [openlane/](openlane/) | How to point LibreLane/TinyTapeout at a project |
+| [NPTEL VLSI PD notes](../nptel-iitkgp-vlsi-pd/README.md) | IIT Kharagpur 64-lecture companion (algorithms behind OpenLane) |
 
 **Truth in advertising:** this repo does **not** contain TSMC N2/N3 PDKs, Synopsys Fusion Compiler, or a CoWoS deck. Those are NDA. What *is* here is the **RTL + TB + a node-agnostic flow checklist**. Physical GDS for a student is SKY130 / IHP 130 nm / GF180 via TinyTapeout or OpenLane.
 

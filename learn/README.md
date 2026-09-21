@@ -35,6 +35,7 @@ This folder is a *guide*. It does not replace [Icarus](https://steveicarus.githu
 
 11. [Worked mini-projects](projects/README.md)
 12. **[Tape-out: examples → real VLSI chip](tapeout/README.md)** — NVIDIA/Google pipeline, 2026 nm nodes, **100 projects** with TBs for Icarus / Verilator / Wafer
+13. **[NPTEL IIT Kharagpur — VLSI Physical Design](nptel-iitkgp-vlsi-pd/README.md)** — companion notes for Prof. Indranil Sengupta’s 12-week / 64-lecture course (partition → GDS, STA, DRC, DFT, low power)
 
 Start tape-out at [tapeout/06-from-examples.md](tapeout/06-from-examples.md). Harden **P100** (heartbeat) before a CPU.
 
@@ -95,6 +96,7 @@ verilator --version
 - PicoSoC (YosysHQ): <https://github.com/YosysHQ/picorv32/tree/master/picosoc>
 - Tiny TPU / systolic PE: <https://github.com/tiny-tpu-v2/tiny-tpu>, <https://github.com/Alanma23/tinytinyTPU>
 - ETH Zürich VLSI lectures: <https://vlsi.ethz.ch/wiki/VLSI_Lectures>
+- NPTEL IIT Kharagpur *VLSI Physical Design* (Prof. Indranil Sengupta): <https://nptel.ac.in/courses/106105161> — notes in [nptel-iitkgp-vlsi-pd/](nptel-iitkgp-vlsi-pd/README.md)
 - Wally RISC-V SoC textbook (ASEE): HDL + Verilator + FPGA
 
 Examples here are **original teaching RTL**, not copies of those repos.

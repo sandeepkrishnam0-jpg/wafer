@@ -39,7 +39,8 @@ levels/L0N/
 5. L06 UART — compare Wafer’s shifter vs Icarus VCD.
 6. L07 tiny CPU — Icarus first, Verilator for longer programs.
 7. **Tape-out path:** [tapeout/06-from-examples.md](tapeout/06-from-examples.md) — assemble P100 (heartbeat) then OpenLane/TinyTapeout. 100 projects with Icarus/Verilator TBs live in `tapeout/projects/`.
-7. L09 2×2 MAC — this is TPU thinking, not a Google TPU.
+8. **NPTEL physical-design lectures:** [nptel-iitkgp-vlsi-pd/README.md](nptel-iitkgp-vlsi-pd/README.md) — watch a week, read the notes, open the WAFER project listed at the bottom.
+9. L09 2×2 MAC — this is TPU thinking, not a Google TPU.
 
 ## 1.4 How to study one example
 

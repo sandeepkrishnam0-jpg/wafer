@@ -38,6 +38,7 @@ make L=01 N=001 icarus   # Run first example
 |------|-----|-----------|
 | **Learning** | Students | [learn/README.md](README.md) → L01 gates |
 | **Tape-out** | Designers | [learn/tapeout/README.md](tapeout/README.md) → P001 |
+| **NPTEL PD** | Lecture companion | [learn/nptel-iitkgp-vlsi-pd/README.md](nptel-iitkgp-vlsi-pd/README.md) |
 | **Advanced** | Researchers | L09-L10 (TPU, SoC) or P050-P100 |
 
 ### 3. **Study One Example (20 min)**
@@ -441,6 +442,7 @@ Before tape-out, every project must:
 **Pick your path:**
 1. **Learn:** `learn/README.md`
 2. **Tape-out:** `learn/tapeout/README.md`
-3. **Run:** `make L=01 N=001 icarus`
+3. **NPTEL VLSI PD:** `learn/nptel-iitkgp-vlsi-pd/README.md`
+4. **Run:** `make L=01 N=001 icarus`
 
 **Happy designing!** 🚀
