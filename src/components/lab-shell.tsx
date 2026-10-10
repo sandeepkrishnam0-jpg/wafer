@@ -3,6 +3,7 @@ import {
   BookOpen,
   ChevronDown,
   CircleHelp,
+  Code2,
   Cpu,
   Layers,
   Pause,
@@ -18,17 +19,20 @@ import { FlowStrip } from "@/components/flow-strip";
 import { HandbookView } from "@/components/handbook-view";
 import { HelpPanel } from "@/components/help-panel";
 import { InspectPanel } from "@/components/inspect-panel";
+import { LearnList } from "@/components/learn-list";
+import { LearnResults, LearnStatement } from "@/components/learn-panel";
 import { ProjectPicker } from "@/components/project-picker";
 import { TapeoutList } from "@/components/tapeout-list";
 import { Button } from "@/components/ui/button";
 import { WaferMark } from "@/components/wafer-mark";
 import { Waveform } from "@/components/waveform";
 import { articlesForProject } from "@/lib/handbook";
+import { CMOS_COUNT, LEARN_COUNT } from "@/lib/learn";
 import { EXAMPLES, useLab, type MobileTab, type Workspace } from "@/lib/lab-store";
 import { TAPEOUT } from "@/lib/soc/tapeout";
 import { cn } from "@/lib/utils";
 
-const TABS: { id: MobileTab; label: string }[] = [
+const LAB_TABS: { id: MobileTab; label: string }[] = [
   { id: "list", label: "List" },
   { id: "code", label: "RTL" },
   { id: "die", label: "Die" },
@@ -36,8 +40,17 @@ const TABS: { id: MobileTab; label: string }[] = [
   { id: "probe", label: "Probe" },
 ];
 
+const LEARN_TABS: { id: MobileTab; label: string }[] = [
+  { id: "list", label: "List" },
+  { id: "code", label: "RTL" },
+  { id: "die", label: "Spec" },
+  { id: "waves", label: "Waves" },
+  { id: "probe", label: "Judge" },
+];
+
 const WORKSPACES: { id: Workspace; label: string; icon: typeof Cpu }[] = [
   { id: "lab", label: "Labs", icon: Cpu },
+  { id: "learn", label: "Learn", icon: Code2 },
   { id: "tapeout", label: "Tape-out", icon: Layers },
   { id: "book", label: "Handbook", icon: BookOpen },
 ];
@@ -60,7 +73,13 @@ export function LabShell() {
   const example = useLab((s) => s.example);
   const setPickerOpen = useLab((s) => s.setPickerOpen);
   const setBookId = useLab((s) => s.setBookId);
+  const learnId = useLab((s) => s.learnId);
+  const learnProgress = useLab((s) => s.learnProgress);
+  const learnTrack = useLab((s) => s.learnTrack);
+  const submitLearn = useLab((s) => s.submitLearn);
   const related = example.chapter === "tapeout" ? articlesForProject(example.id) : [];
+  const poolIds = learnTrack === "cmos" ? CMOS_COUNT : LEARN_COUNT;
+  const solved = Object.entries(learnProgress).filter(([id, e]) => e.status === "ac" && (learnTrack === "cmos" ? id.startsWith("C") : id.startsWith("L"))).length;
 
   const labName = EXAMPLES.find((e) => e.id === exampleId)?.name;
   const tapeTitle = TAPEOUT.find((p) => p.id === exampleId)?.title;
@@ -71,12 +90,13 @@ export function LabShell() {
       const inField = tag === "TEXTAREA" || tag === "INPUT";
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
-        if (workspace !== "book") setPickerOpen(true);
+        if (workspace !== "book" && workspace !== "learn") setPickerOpen(true);
         return;
       }
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
         e.preventDefault();
-        compile();
+        if (workspace === "learn") submitLearn();
+        else compile();
         return;
       }
       if (inField) return;
@@ -95,7 +115,7 @@ export function LabShell() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [compile, step, run, stop, running, setHelpOpen, setPickerOpen, workspace]);
+  }, [compile, step, run, stop, running, setHelpOpen, setPickerOpen, workspace, submitLearn]);
 
   return (
     <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-bg text-fg">
@@ -127,7 +147,7 @@ export function LabShell() {
           })}
         </nav>
 
-        {workspace !== "book" && (
+        {workspace !== "book" && workspace !== "learn" && (
           <button
             type="button"
             onClick={() => setPickerOpen(true)}
@@ -141,6 +161,11 @@ export function LabShell() {
             </span>
             <ChevronDown className="ml-auto size-3.5 shrink-0 text-faint" />
           </button>
+        )}
+        {workspace === "learn" && (
+          <span className="hidden min-w-0 truncate font-mono text-xs text-muted sm:inline">
+            {learnId} · {solved}/{poolIds} accepted
+          </span>
         )}
 
         <Button variant="ghost" size="icon-sm" className="ml-auto" onClick={() => setHelpOpen(true)} aria-label="Help">
@@ -156,6 +181,11 @@ export function LabShell() {
             <Button variant="primary" size="sm" onClick={() => compile()} className="min-h-10 md:min-h-8">
               Elaborate
             </Button>
+            {workspace === "learn" && (
+              <Button variant="phosphor" size="sm" onClick={submitLearn} className="min-h-10 md:min-h-8">
+                Submit
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={reset} className="min-h-10 md:min-h-8" aria-label="Reset">
               <RotateCcw className="size-3.5" />
               <span className="hidden sm:inline">Reset</span>
@@ -187,7 +217,7 @@ export function LabShell() {
             </div>
           </div>
 
-          <FlowStrip />
+          {workspace !== "learn" && <FlowStrip />}
 
           <div className="hidden shrink-0 border-b border-border px-3 py-1.5 md:block">
             <div className="flex items-start gap-3">
@@ -215,43 +245,83 @@ export function LabShell() {
                 <TapeoutList />
               </aside>
             )}
-            <Group orientation="horizontal" className="h-full w-full" defaultLayout={{ main: 58, side: 42 }}>
-              <Panel id="main" minSize="28">
-                <Group orientation="vertical" className="h-full" defaultLayout={{ editor: 58, waves: 42 }}>
-                  <Panel id="editor" minSize="22">
-                    <CodeEditor />
-                  </Panel>
-                  <Separator className="h-px bg-border data-active:bg-accent" />
-                  <Panel id="waves" minSize="18">
-                    <Waveform />
-                  </Panel>
-                </Group>
-              </Panel>
-              <Separator className="w-px bg-border data-active:bg-accent" />
-              <Panel id="side" minSize="24">
-                <Group orientation="vertical" className="h-full" defaultLayout={{ die: 56, probe: 44 }}>
-                  <Panel id="die" minSize="24">
-                    <DieView />
-                  </Panel>
-                  <Separator className="h-px bg-border data-active:bg-accent" />
-                  <Panel id="probe" minSize="18">
-                    <InspectPanel />
-                  </Panel>
-                </Group>
-              </Panel>
-            </Group>
+            {workspace === "learn" && (
+              <aside className="flex w-56 shrink-0 flex-col border-r border-border min-h-0 lg:w-64">
+                <LearnList />
+              </aside>
+            )}
+            {workspace === "learn" ? (
+              <Group orientation="horizontal" className="h-full w-full" defaultLayout={{ main: 62, side: 38 }}>
+                <Panel id="main" minSize="28">
+                  <Group orientation="vertical" className="h-full" defaultLayout={{ spec: 38, editor: 62 }}>
+                    <Panel id="spec" minSize="18">
+                      <LearnStatement />
+                    </Panel>
+                    <Separator className="h-px bg-border data-active:bg-accent" />
+                    <Panel id="editor" minSize="22">
+                      <CodeEditor />
+                    </Panel>
+                  </Group>
+                </Panel>
+                <Separator className="w-px bg-border data-active:bg-accent" />
+                <Panel id="side" minSize="22">
+                  <Group orientation="vertical" className="h-full" defaultLayout={{ judge: 58, waves: 42 }}>
+                    <Panel id="judge" minSize="22">
+                      <LearnResults />
+                    </Panel>
+                    <Separator className="h-px bg-border data-active:bg-accent" />
+                    <Panel id="waves" minSize="16">
+                      <Waveform />
+                    </Panel>
+                  </Group>
+                </Panel>
+              </Group>
+            ) : (
+              <Group orientation="horizontal" className="h-full w-full" defaultLayout={{ main: 58, side: 42 }}>
+                <Panel id="main" minSize="28">
+                  <Group orientation="vertical" className="h-full" defaultLayout={{ editor: 58, waves: 42 }}>
+                    <Panel id="editor" minSize="22">
+                      <CodeEditor />
+                    </Panel>
+                    <Separator className="h-px bg-border data-active:bg-accent" />
+                    <Panel id="waves" minSize="18">
+                      <Waveform />
+                    </Panel>
+                  </Group>
+                </Panel>
+                <Separator className="w-px bg-border data-active:bg-accent" />
+                <Panel id="side" minSize="24">
+                  <Group orientation="vertical" className="h-full" defaultLayout={{ die: 56, probe: 44 }}>
+                    <Panel id="die" minSize="24">
+                      <DieView />
+                    </Panel>
+                    <Separator className="h-px bg-border data-active:bg-accent" />
+                    <Panel id="probe" minSize="18">
+                      <InspectPanel />
+                    </Panel>
+                  </Group>
+                </Panel>
+              </Group>
+            )}
           </div>
 
           <div className="min-h-0 flex-1 md:hidden">
-            {mobileTab === "list" && (workspace === "tapeout" ? <TapeoutList onPick={() => setMobileTab("code")} /> : <MobileLabs />)}
+            {mobileTab === "list" &&
+              (workspace === "tapeout" ? (
+                <TapeoutList onPick={() => setMobileTab("code")} />
+              ) : workspace === "learn" ? (
+                <LearnList onPick={() => setMobileTab("code")} />
+              ) : (
+                <MobileLabs />
+              ))}
             {mobileTab === "code" && <CodeEditor />}
-            {mobileTab === "die" && <DieView />}
+            {mobileTab === "die" && (workspace === "learn" ? <LearnStatement /> : <DieView />)}
             {mobileTab === "waves" && <Waveform />}
-            {mobileTab === "probe" && <InspectPanel />}
+            {mobileTab === "probe" && (workspace === "learn" ? <LearnResults /> : <InspectPanel />)}
           </div>
 
           <nav className="flex shrink-0 border-t border-border bg-surface md:hidden" aria-label="Lab views">
-            {TABS.map((t) => (
+            {(workspace === "learn" ? LEARN_TABS : LAB_TABS).map((t) => (
               <button
                 key={t.id}
                 type="button"

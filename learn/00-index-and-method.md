@@ -41,6 +41,7 @@ levels/L0N/
 7. **Tape-out path:** [tapeout/06-from-examples.md](tapeout/06-from-examples.md) — assemble P100 (heartbeat) then OpenLane/TinyTapeout. 100 projects with Icarus/Verilator TBs live in `tapeout/projects/`.
 8. **NPTEL physical-design lectures:** [nptel-iitkgp-vlsi-pd/README.md](nptel-iitkgp-vlsi-pd/README.md) — watch a week, read the notes, open the WAFER project listed at the bottom.
 9. L09 2×2 MAC — this is TPU thinking, not a Google TPU.
+10. **CMOS VLSI 4th-edition companion:** [cmos-vlsi-4e/README.md](cmos-vlsi-4e/README.md) — original notes on the Weste & Harris outline, then **Learn → CMOS 4e** in the app (`Cxx` problems, solutions in `cmos-vlsi-4e/rtl/`).
 
 ## 1.4 How to study one example
 

@@ -38,6 +38,11 @@ export function HelpPanel() {
                 <strong className="text-fg">Labs</strong> — PicoSoC, Wishbone, UART, ALU, blinker.
               </li>
               <li>
+                <strong className="text-fg">Learn</strong> — Levels (999 RTL problems) and CMOS 4e (Weste/Harris outline,
+                original code problems). Stub in, Submit against a hidden golden. Solutions sit in{" "}
+                <code className="text-fg">learn/levels</code> and <code className="text-fg">learn/cmos-vlsi-4e/rtl</code>.
+              </li>
+              <li>
                 <strong className="text-fg">Tape-out</strong> — 100 RTL projects (P001–P100). Pick from the catalog,
                 then Elaborate / Reset / Step the DUT. Ctrl/⌘K searches.
               </li>

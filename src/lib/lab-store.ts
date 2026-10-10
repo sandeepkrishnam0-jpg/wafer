@@ -2,9 +2,11 @@ import { create } from "zustand";
 import { Simulator, VerilogError, type CompileError, type Snapshot } from "@/lib/verilog";
 import { EXAMPLES, exampleById, type Example } from "@/lib/soc/examples";
 import { tapeoutById, tapeoutToExample } from "@/lib/soc/tapeout";
+import { judgeProblem, loadProblem, markAttempt, readProgress, type JudgeResult, type LearnProblem, type ProgressEntry } from "@/lib/learn";
+import { problemToExample } from "@/lib/learn/as-example";
 
 export type MobileTab = "code" | "die" | "waves" | "probe" | "list";
-export type Workspace = "lab" | "tapeout" | "book";
+export type Workspace = "lab" | "tapeout" | "book" | "learn";
 
 type LabState = {
   workspace: Workspace;
@@ -23,9 +25,25 @@ type LabState = {
   bookQuery: string;
   bookId: string;
   pickerOpen: boolean;
+  learnId: string;
+  learnProblem: LearnProblem | null;
+  learnResult: JudgeResult | null;
+  learnShowSolution: boolean;
+  learnProgress: Record<string, ProgressEntry>;
+  learnBusy: boolean;
+  learnQuery: string;
+  learnDiff: "All" | "Easy" | "Medium" | "Hard" | "Expert";
+  learnTrack: "levels" | "cmos";
   setWorkspace: (w: Workspace) => void;
   loadExample: (id: string) => void;
   loadTapeout: (id: string) => void;
+  loadLearn: (id: string) => Promise<void>;
+  submitLearn: () => void;
+  setLearnShowSolution: (v: boolean) => void;
+  setLearnQuery: (q: string) => void;
+  setLearnDiff: (d: LabState["learnDiff"]) => void;
+  setLearnTrack: (t: LabState["learnTrack"]) => void;
+  resetLearnCode: () => void;
   setSource: (source: string) => void;
   compile: (opts?: { run?: boolean }) => void;
   reset: () => void;
@@ -109,6 +127,15 @@ export const useLab = create<LabState>((set, get) => ({
   bookQuery: "",
   bookId: "",
   pickerOpen: false,
+  learnId: "L01-001",
+  learnProblem: null,
+  learnResult: null,
+  learnShowSolution: false,
+  learnProgress: typeof window === "undefined" ? {} : readProgress(),
+  learnBusy: false,
+  learnQuery: "",
+  learnDiff: "All",
+  learnTrack: "levels",
 
   setWorkspace: (workspace) => {
     set({ workspace, pickerOpen: false, running: false });
@@ -119,6 +146,9 @@ export const useLab = create<LabState>((set, get) => ({
       get().loadExample("picocore");
     } else if (workspace === "tapeout") {
       set({ mobileTab: "list" });
+    } else if (workspace === "learn") {
+      set({ mobileTab: "list" });
+      if (!get().learnProblem) void get().loadLearn(get().learnId || "L01-001");
     }
   },
 
@@ -151,6 +181,70 @@ export const useLab = create<LabState>((set, get) => ({
       mobileTab: "code",
       ...next,
     });
+  },
+
+  loadLearn: async (id) => {
+    set({ learnBusy: true, learnResult: null, learnShowSolution: false, workspace: "learn" });
+    const p = await loadProblem(id);
+    if (!p) {
+      set({ learnBusy: false });
+      return;
+    }
+    const saved = typeof localStorage !== "undefined" ? localStorage.getItem(`wafer-learn-src:${id}`) : null;
+    const source = saved && saved.length > 20 ? saved : p.stub;
+    const ex = problemToExample(p, source);
+    const next = bootExample(ex);
+    set({
+      workspace: "learn",
+      learnId: id,
+      learnTrack: id.startsWith("C") ? "cmos" : "levels",
+      learnProblem: p,
+      exampleId: p.id,
+      example: ex,
+      source,
+      dirty: false,
+      running: false,
+      pickerOpen: false,
+      learnBusy: false,
+      mobileTab: "code",
+      ...next,
+    });
+  },
+
+  submitLearn: () => {
+    const { learnProblem, source } = get();
+    if (!learnProblem) return;
+    const result = judgeProblem(learnProblem, source);
+    const progress = markAttempt(learnProblem.id, {
+      status: result.status === "accepted" ? "ac" : "attempted",
+      ms: result.ms,
+    });
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(`wafer-learn-src:${learnProblem.id}`, source);
+    }
+    set({ learnResult: result, learnProgress: progress });
+    get().compile({ run: true });
+  },
+
+  setLearnShowSolution: (learnShowSolution) => {
+    const p = get().learnProblem;
+    if (learnShowSolution && p) set({ source: p.golden, dirty: true, learnShowSolution });
+    else set({ learnShowSolution });
+  },
+
+  setLearnQuery: (learnQuery) => set({ learnQuery }),
+  setLearnDiff: (learnDiff) => set({ learnDiff }),
+  setLearnTrack: (learnTrack) => {
+    set({ learnTrack });
+    const id = get().learnId;
+    if (learnTrack === "cmos" && !id.startsWith("C")) void get().loadLearn("C01-001");
+    if (learnTrack === "levels" && id.startsWith("C")) void get().loadLearn("L01-001");
+  },
+
+  resetLearnCode: () => {
+    const p = get().learnProblem;
+    if (!p) return;
+    set({ source: p.stub, dirty: true, learnResult: null, learnShowSolution: false });
   },
 
   setSource: (source) => set({ source, dirty: true }),
