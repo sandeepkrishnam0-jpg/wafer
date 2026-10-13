@@ -1,6 +1,7 @@
 import { ArrowLeft, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CHAPTERS, HANDBOOK, articleById, searchHandbook } from "@/lib/handbook";
+import { plainArticle } from "@/lib/learn/plain";
 import { useLab } from "@/lib/lab-store";
 import { cn } from "@/lib/utils";
 
@@ -94,6 +95,7 @@ export function HandbookView() {
             </button>
             <p className="font-mono text-2xs uppercase tracking-wide text-faint">{article.chapter}</p>
             <h1 className="mt-1 text-2xl font-medium tracking-tight text-fg">{article.title}</h1>
+            <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-fg">{plainArticle(article)}</p>
 
             <dl className="mt-5 grid gap-3">
               <div className="rounded-md border border-border bg-surface px-4 py-3">

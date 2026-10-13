@@ -57,3 +57,5 @@ node --experimental-strip-types learn/scripts/generate_learn_catalog.mjs
 ```
 
 Only DUTs the Wafer subset can elaborate are included (999 of 1000).
+
+Plain-language why, math, inputs, outputs, and a line-by-line solution for every problem: [../plain/README.md](../plain/README.md). The same text is on the Learn page.

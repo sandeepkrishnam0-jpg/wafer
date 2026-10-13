@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { judgeProblem } from "./judge.ts";
+import { plainTeach } from "./plain.ts";
 import type { LearnMeta, LearnProblem } from "./types.ts";
 
 const dir = dirname(fileURLToPath(import.meta.url));
@@ -40,6 +41,19 @@ describe("learn judge", () => {
     const p = problem("L01-001");
     const r = judgeProblem(p, "module other(input a, output y); assign y = a; endmodule\n");
     assert.equal(r.status, "compile");
+  });
+
+  it("explains the AND in plain words, including the solution", () => {
+    const p = problem("L01-001");
+    const t = plainTeach(p);
+    assert.match(t.why, /1-bit AND/);
+    assert.match(t.math, /AND/);
+    assert.match(t.inputs, /a —/);
+    assert.match(t.inputs, /b —/);
+    assert.match(t.outputs, /y —/);
+    assert.match(t.solution, /a & b/);
+    assert.match(t.math, /Boolean model/);
+    assert.doesNotMatch(t.math, /Subtract model/);
   });
 
   it("names both inputs of the 1-bit AND", () => {

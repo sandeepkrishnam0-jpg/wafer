@@ -1,4 +1,5 @@
 import { ISA, disasm } from "@/lib/soc/examples";
+import { plainFromSource } from "@/lib/learn/plain";
 import { useLab } from "@/lib/lab-store";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +20,18 @@ export function InspectPanel() {
   const imem = snap?.mems.find((m) => m.name === "imem" || m.name.endsWith(".imem"));
   const rf = snap?.mems.find((m) => m.name === "rf" || m.name.endsWith(".rf"));
   const tape = example.chapter === "tapeout";
+  const teach = plainFromSource({
+    id: example.id,
+    title: example.name,
+    i: example.contract?.i,
+    o: example.contract?.o,
+    rel: example.contract?.rel || example.blurb,
+    why: example.why,
+    clk: example.clkNote,
+    fail: example.fail,
+    top: example.top,
+    source: example.source,
+  });
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-auto bg-bg scrollbar-thin">
@@ -42,6 +55,16 @@ export function InspectPanel() {
           {example.diff && <p className="mt-2 font-mono text-2xs uppercase text-faint">{example.diff}</p>}
         </section>
       )}
+
+      <section className="border-b border-border px-3 py-3">
+        <h3 className="mb-2 font-mono text-2xs tracking-wide text-faint uppercase">In plain words</h3>
+        <Teach label="Where" text={teach.where} />
+        <Teach label="Why" text={teach.why} />
+        <Teach label="Math" text={teach.math} />
+        <Teach label="Inputs" text={teach.inputs} />
+        <Teach label="Outputs" text={teach.outputs} />
+        <Teach label="How the code works" text={teach.solution} />
+      </section>
 
       {tape && (example.why || example.fail || example.flow) && (
         <section className="border-b border-border px-3 py-3">
@@ -198,5 +221,15 @@ export function InspectPanel() {
         </section>
       )}
     </div>
+  );
+}
+
+function Teach({ label, text }: { label: string; text: string }) {
+  if (!text) return null;
+  return (
+    <p className="mt-2 whitespace-pre-wrap text-2xs leading-relaxed text-muted">
+      <span className="text-faint">{label} </span>
+      <span className="text-fg">{text}</span>
+    </p>
   );
 }

@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Check, Eye, RotateCcw, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { sampleIo } from "@/lib/learn";
+import { plainTeach } from "@/lib/learn/plain";
 import { useLab } from "@/lib/lab-store";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +17,8 @@ export function LearnStatement() {
   const p = useLab((s) => s.learnProblem);
   const busy = useLab((s) => s.learnBusy);
   const samples = useMemo(() => (p ? sampleIo(p) : []), [p]);
-  if (busy || !p) {
+  const teach = useMemo(() => (p ? plainTeach(p) : null), [p]);
+  if (busy || !p || !teach) {
     return <div className="p-4 text-xs text-muted">{busy ? "Loading golden…" : "Pick a problem."}</div>;
   }
   return (
@@ -33,13 +35,17 @@ export function LearnStatement() {
           </span>
         ))}
       </div>
-      <Spec label="I" text={p.i} />
-      <Spec label="O" text={p.o} />
-      <Spec label="REL" text={p.rel} />
-      {p.why ? <Spec label="WHY" text={p.why} /> : null}
-      {p.clk ? <Spec label="CLK" text={p.clk} /> : null}
-      {p.fail ? <Spec label="FAIL" text={p.fail} /> : null}
-      <h3 className="mt-4 font-mono text-2xs tracking-wide text-muted uppercase">Sample I/O (from golden)</h3>
+      <Block title="Where this lives" text={teach.where} />
+      <Block title="Why you are doing this" text={teach.why} />
+      <Block title="The math" text={teach.math} />
+      <Block title="Inputs — what you are given" text={teach.inputs} />
+      <Block title="Outputs — what you must produce" text={teach.outputs} />
+      <Block title="How to solve it" text={teach.how} />
+      <h3 className="mt-4 font-mono text-2xs tracking-wide text-muted uppercase">Try these numbers</h3>
+      <p className="mt-1 text-xs leading-relaxed text-muted">
+        Each row is an experiment. The left side is what we set. The right side is the only correct answer. Your story
+        about the math has to match every row.
+      </p>
       <div className="mt-1 overflow-x-auto">
         <table className="w-full font-mono text-2xs">
           <thead>
@@ -59,19 +65,20 @@ export function LearnStatement() {
         </table>
       </div>
       <p className="mt-3 text-xs leading-relaxed text-muted">
-        Implement <code className="text-fg">{p.top}</code> with the given ports. Submit runs the hidden golden on the
-        same vectors — same contract as a Verilator self-checking TB.
+        Formal contract — I {p.i}. O {p.o}. REL {p.rel}. Implement <code className="text-fg">{p.top}</code>. Submit
+        checks you against a hidden copy of the solution.
       </p>
+      <Block title="How the solution works" text={teach.solution} />
     </div>
   );
 }
 
-function Spec({ label, text }: { label: string; text: string }) {
+function Block({ title, text }: { title: string; text: string }) {
   return (
-    <p className="mt-2 text-xs leading-relaxed">
-      <span className="font-mono text-2xs text-muted">{label} </span>
-      <span className="text-fg">{text}</span>
-    </p>
+    <section className="mt-4">
+      <h3 className="font-mono text-2xs tracking-wide text-muted uppercase">{title}</h3>
+      <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-fg">{text}</p>
+    </section>
   );
 }
 
