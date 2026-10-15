@@ -15,6 +15,7 @@ import {
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { CodeEditor } from "@/components/code-editor";
 import { DieView } from "@/components/die-view";
+import { FlowCanvas } from "@/components/flow-canvas";
 import { FlowStrip } from "@/components/flow-strip";
 import { HandbookView } from "@/components/handbook-view";
 import { HelpPanel } from "@/components/help-panel";
@@ -54,6 +55,12 @@ const WORKSPACES: { id: Workspace; label: string; icon: typeof Cpu }[] = [
   { id: "tapeout", label: "Tape-out", icon: Layers },
   { id: "book", label: "Handbook", icon: BookOpen },
 ];
+
+function StagePane() {
+  const stage = useLab((s) => s.flowStage);
+  if (stage === "sim") return <DieView />;
+  return <FlowCanvas />;
+}
 
 export function LabShell() {
   const workspace = useLab((s) => s.workspace);
@@ -293,7 +300,7 @@ export function LabShell() {
                 <Panel id="side" minSize="24">
                   <Group orientation="vertical" className="h-full" defaultLayout={{ die: 56, probe: 44 }}>
                     <Panel id="die" minSize="24">
-                      <DieView />
+                      <StagePane />
                     </Panel>
                     <Separator className="h-px bg-border data-active:bg-accent" />
                     <Panel id="probe" minSize="18">
@@ -315,7 +322,7 @@ export function LabShell() {
                 <MobileLabs />
               ))}
             {mobileTab === "code" && <CodeEditor />}
-            {mobileTab === "die" && (workspace === "learn" ? <LearnStatement /> : <DieView />)}
+            {mobileTab === "die" && (workspace === "learn" ? <LearnStatement /> : <StagePane />)}
             {mobileTab === "waves" && <Waveform />}
             {mobileTab === "probe" && (workspace === "learn" ? <LearnResults /> : <InspectPanel />)}
           </div>

@@ -146,17 +146,23 @@ export function Waveform() {
                           </g>
                         );
                       })}
-                  {last && (
-                    <text
-                      x={width - 8}
-                      y={yMid + 4}
-                      textAnchor="end"
-                      className="fill-phosphor"
-                      style={{ fontSize: 10, fontFamily: "IBM Plex Mono, monospace" }}
-                    >
-                      {w.width === 1 ? String(last.bit) : last.hex}
-                    </text>
-                  )}
+                  {(() => {
+                    const shown =
+                      cursor === null
+                        ? last
+                        : [...w.samples].reverse().find((s) => s.t <= cursor) ?? w.samples[0];
+                    return shown ? (
+                      <text
+                        x={width - 8}
+                        y={yMid + 4}
+                        textAnchor="end"
+                        className="fill-phosphor"
+                        style={{ fontSize: 10, fontFamily: "IBM Plex Mono, monospace" }}
+                      >
+                        {w.width === 1 ? String(shown.bit) : shown.hex}
+                      </text>
+                    ) : null;
+                  })()}
                 </g>
               );
             })}

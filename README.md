@@ -14,7 +14,7 @@ Wafer elaborates a Verilog-2001 subset, then steps an Icarus / IEEE 1364-style e
 | ALU datapath | Combinational unit, zero-delay settle |
 | GPIO blinker | Registered LED counter |
 
-Edit the RTL, **Elaborate**, then **Step** / **Run**. Click a net on the die to add it to the dump.
+Edit the RTL, **Elaborate**, then **Step** / **Run**. Click a net on the die to add it to the dump. Click a wave to scrub the cursor. The bar under the toolbar is the chip flow: Spec, RTL, Sim, Lint, SDC, Synth, Place-and-route, GDS. **Sim is the real event queue.** The later stages parse your Verilog and draw a teaching netlist, a placement sketch, and a text GDS-like download. They are not Yosys, OpenROAD, or a foundry file.
 
 **[MANUAL.md](MANUAL.md)** is the full user guide (UI, keyboard, each lab, PicoSoC ISA, Verilog subset, vs Icarus/Verilator). **[INSTALL.md](INSTALL.md)** is clone and `npm install`. **[learn/](learn/README.md)** is a textbook: Icarus, Verilator, Wafer, plus 10 levels × 100 RTL examples (HDL → SoC / CPU / TPU / FPGA / ASIC).
 

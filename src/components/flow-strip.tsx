@@ -14,20 +14,27 @@ const STAGE_ARTICLE: Record<string, string> = {
 };
 
 export function FlowStrip() {
+  const stage = useLab((s) => s.flowStage);
+  const setStage = useLab((s) => s.setFlowStage);
   const setBookId = useLab((s) => s.setBookId);
+  const setMobileTab = useLab((s) => s.setMobileTab);
   const workspace = useLab((s) => s.workspace);
-  if (workspace !== "tapeout") return null;
+  if (workspace === "book" || workspace === "learn") return null;
 
   return (
     <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border px-2 py-1 scrollbar-thin md:px-3">
       {PIPELINE.map((s, i) => {
-        const current = s.id === "sim" || s.id === "rtl";
+        const current = stage === s.id;
         return (
           <button
             key={s.id}
             type="button"
-            onClick={() => setBookId(STAGE_ARTICLE[s.id] ?? "nvidia-google")}
-            title={`Open handbook: ${s.label}`}
+            onClick={() => {
+              setStage(s.id);
+              if (s.id !== "sim") setMobileTab("die");
+            }}
+            onDoubleClick={() => setBookId(STAGE_ARTICLE[s.id] ?? "nvidia-google")}
+            title="Click to open this stage. Double-click for the handbook page."
             className={cn(
               "flex h-8 shrink-0 items-center gap-1 rounded-sm px-1.5 font-mono text-2xs uppercase tracking-wide sm:px-2",
               current ? "bg-elevated text-fg" : "text-faint hover:text-muted",
@@ -40,7 +47,7 @@ export function FlowStrip() {
         );
       })}
       <span className="ml-auto hidden shrink-0 pl-2 font-mono text-2xs text-faint lg:inline">
-        this app = RTL + Sim
+        Sim is real · later stages are a sketch
       </span>
     </div>
   );

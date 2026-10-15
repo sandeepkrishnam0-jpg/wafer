@@ -7,6 +7,7 @@ import { problemToExample } from "@/lib/learn/as-example";
 
 export type MobileTab = "code" | "die" | "waves" | "probe" | "list";
 export type Workspace = "lab" | "tapeout" | "book" | "learn";
+export type FlowStage = "spec" | "rtl" | "sim" | "lint" | "sdc" | "synth" | "pnr" | "gds";
 
 type LabState = {
   workspace: Workspace;
@@ -34,6 +35,7 @@ type LabState = {
   learnQuery: string;
   learnDiff: "All" | "Easy" | "Medium" | "Hard" | "Expert";
   learnTrack: "levels" | "cmos";
+  flowStage: FlowStage;
   setWorkspace: (w: Workspace) => void;
   loadExample: (id: string) => void;
   loadTapeout: (id: string) => void;
@@ -57,6 +59,7 @@ type LabState = {
   setBookQuery: (q: string) => void;
   setBookId: (id: string) => void;
   setPickerOpen: (v: boolean) => void;
+  setFlowStage: (s: FlowStage) => void;
 };
 
 function applyDrivers(sim: Simulator, drivers: Record<string, number>): void {
@@ -136,6 +139,7 @@ export const useLab = create<LabState>((set, get) => ({
   learnQuery: "",
   learnDiff: "All",
   learnTrack: "levels",
+  flowStage: "sim",
 
   setWorkspace: (workspace) => {
     set({ workspace, pickerOpen: false, running: false });
@@ -350,6 +354,7 @@ export const useLab = create<LabState>((set, get) => ({
   setBookQuery: (bookQuery) => set({ bookQuery }),
   setBookId: (bookId) => set({ bookId, workspace: "book" }),
   setPickerOpen: (pickerOpen) => set({ pickerOpen }),
+  setFlowStage: (flowStage) => set({ flowStage }),
 }));
 
 export { EXAMPLES };
