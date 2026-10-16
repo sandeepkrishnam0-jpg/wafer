@@ -338,6 +338,8 @@ function portsFromText(src: string): PlainPort[] {
 const CHAPTER_PICTURE: Record<string, string> = {
   "Getting started":
     "Before any code, say what goes in, what comes out, and the rule that connects them. That is like writing the rules of a game before you play.",
+  "HDL lessons":
+    "This is a language lesson. Verilog names wires and a clock. SystemVerilog adds stricter words that this browser lab does not run. The labs you already have stay as they are.",
   "RTL & simulation":
     "Verilog is a story about wires over time. A simulator is a fast film of that story. If the film and the real chip disagree, the words were ambiguous.",
   "Clock, reset, CDC":
@@ -361,8 +363,12 @@ export function plainArticle(a: {
   body: string[];
 }): string {
   const picture = CHAPTER_PICTURE[a.chapter] ?? "This page is a bug story: what you see, why it happens, and what to change.";
+  const lead =
+    a.chapter === "HDL lessons"
+      ? `This page is “${a.title}”. It is a lesson: the words, a tiny example, and a lab that already shows the idea. That lab’s Verilog is unchanged.`
+      : `This page is “${a.title}”. It is not a new puzzle to code. It is a “something went wrong” story.`;
   return [
-    `This page is “${a.title}”. It is not a new puzzle to code. It is a “something went wrong” story.`,
+    lead,
     picture,
     `What you notice: ${a.symptom}`,
     `Why it happens: ${a.cause}`,

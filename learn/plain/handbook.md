@@ -650,3 +650,161 @@ More detail: Google TPU: systolic MXU (our P057 cell) → same digital flow → 
 
 More detail: This app does not contain those PDKs. It contains the RTL, the TB idea, and the checklist.
 
+## Verilog is wires, not a program
+
+Chapter: HDL lessons
+
+This page is “Verilog is wires, not a program”. It is a lesson: the words, a tiny example, and a lab that already shows the idea. That lab’s Verilog is unchanged.
+
+This is a language lesson. Verilog names wires and a clock. SystemVerilog adds stricter words that this browser lab does not run. The labs you already have stay as they are.
+
+What you notice: The module was written like a function that returns when it is done.
+
+Why it happens: Line order is not time. Synthesis builds every line as hardware that exists together.
+
+What you change: Name ports, then say which outputs are combo and which wait for a clock. Read learn/lessons/verilog/01-wires-not-programs.md.
+
+More detail: A bit is 0 or 1. N bits hold 0 … 2^N − 1. There is no return value.
+
+More detail: The ALU lab is the combo picture. Blink is the clock picture. Their sources were not changed.
+
+## Modules, ports, wires, and regs
+
+Chapter: HDL lessons
+
+This page is “Modules, ports, wires, and regs”. It is a lesson: the words, a tiny example, and a lab that already shows the idea. That lab’s Verilog is unchanged.
+
+This is a language lesson. Verilog names wires and a clock. SystemVerilog adds stricter words that this browser lab does not run. The labs you already have stay as they are.
+
+What you notice: A reg was treated as a flip-flop, or a width was guessed.
+
+Why it happens: reg only means a procedure assigns it. A flop is reg plus <= inside always @(posedge clk). 8'd255 is 8 bits; a bare 255 is not.
+
+What you change: Write ANSI ports and sized literals. Lesson sheets: learn/lessons/examples/and2.v. Notes: verilog/02 and verilog/03.
+
+More detail: input [7:0] a is 0 to 255. assign drives a wire. A reg in always @(*) is still combinational, which is why ALU y is not a flop.
+
+## assign, if, and case
+
+Chapter: HDL lessons
+
+This page is “assign, if, and case”. It is a lesson: the words, a tiny example, and a lab that already shows the idea. That lab’s Verilog is unchanged.
+
+This is a language lesson. Verilog names wires and a clock. SystemVerilog adds stricter words that this browser lab does not run. The labs you already have stay as they are.
+
+What you notice: Yosys would infer a latch, or y never matches the truth table.
+
+Why it happens: assign is a Boolean equation. case without a value on every path remembers the old one.
+
+What you change: Give every combo output a default. The ALU lab already has default. Sheet: learn/lessons/examples/mux2.v.
+
+More detail: y = s ? d1 : d0 is a 2-to-1 mux. AND is &. Do not write assign q = ~q.
+
+More detail: Full notes: learn/lessons/verilog/04-assign.md and 06-if-and-case.md.
+
+## always, blocking =, and nonblocking <=
+
+Chapter: HDL lessons
+
+This page is “always, blocking =, and nonblocking <=”. It is a lesson: the words, a tiny example, and a lab that already shows the idea. That lab’s Verilog is unchanged.
+
+This is a language lesson. Verilog names wires and a clock. SystemVerilog adds stricter words that this browser lab does not run. The labs you already have stay as they are.
+
+What you notice: A shift register moved every stage in one clock, or a jump never won.
+
+Why it happens: = is visible to the next line now. <= samples every right-hand side first. Two NBAs to one reg: the last one wins.
+
+What you change: Clocked state uses <= only, with if/else so only one write fires. Notes: learn/lessons/verilog/05-always-and-nba.md.
+
+More detail: Bad: if (load) pc <= tgt; pc <= pc + 1. The increment always wins. Write else on the increment.
+
+More detail: Step blink. led changes after the edge. PicoSoC uses the same rule for pc. Neither file was edited.
+
+## Flip-flops, reset, and state machines
+
+Chapter: HDL lessons
+
+This page is “Flip-flops, reset, and state machines”. It is a lesson: the words, a tiny example, and a lab that already shows the idea. That lab’s Verilog is unchanged.
+
+This is a language lesson. Verilog names wires and a clock. SystemVerilog adds stricter words that this browser lab does not run. The labs you already have stay as they are.
+
+What you notice: q stays X, or a controller skips a step.
+
+Why it happens: Flops power up unknown until reset. Next state is a function of state and inputs, stored on posedge.
+
+What you change: Reset every architectural reg. Blink is the counter. UART is the long FSM. A two-state sheet is learn/lessons/examples/moore_go.v.
+
+More detail: On each rising edge, if rst then q is 0, else q is the next value. The old value is what you read during the edge.
+
+More detail: Notes: learn/lessons/verilog/07-flip-flops.md and 08-state-machines.md. Enable form, not a gated clock: learn/lessons/examples/dff_en.v.
+
+## Memories and testbenches
+
+Chapter: HDL lessons
+
+This page is “Memories and testbenches”. It is a lesson: the words, a tiny example, and a lab that already shows the idea. That lab’s Verilog is unchanged.
+
+This is a language lesson. Verilog names wires and a clock. SystemVerilog adds stricter words that this browser lab does not run. The labs you already have stay as they are.
+
+What you notice: A testbench was pasted into Wafer, or a memory was expected to be a port.
+
+Why it happens: reg [7:0] mem [0:63] is internal storage. #delay and $dumpfile are Icarus. Wafer’s toolbar is the testbench.
+
+What you change: Use Reset / Step / probe here. Run iverilog only outside the browser. Notes: verilog/09-memories.md and 10-testbenches.md.
+
+More detail: PicoSoC already has imem, dmem, and the register file. Leave the boot ROM in place. initial is how the lab loads it. Synthesis drops initial.
+
+## SystemVerilog: logic, always_ff, types
+
+Chapter: HDL lessons
+
+This page is “SystemVerilog: logic, always_ff, types”. It is a lesson: the words, a tiny example, and a lab that already shows the idea. That lab’s Verilog is unchanged.
+
+This is a language lesson. Verilog names wires and a clock. SystemVerilog adds stricter words that this browser lab does not run. The labs you already have stay as they are.
+
+What you notice: Elaborate failed on logic, always_ff, enum, or struct.
+
+Why it happens: Those words are IEEE 1800. This simulator is a Verilog-2001 subset on purpose.
+
+What you change: Keep SV in Verilator or Icarus. The same flop in Verilog is dff_en.v or the blink lab. Read learn/lessons/systemverilog/01 through 03.
+
+More detail: always_ff is a clocked process. always_comb is combo with an automatic sensitivity list. enum names states. A packed struct is still just bits.
+
+More detail: sv_dff.sv is the not-Wafer sheet. Do not replace the blink source with it.
+
+## Packages, interfaces, generate, assertions
+
+Chapter: HDL lessons
+
+This page is “Packages, interfaces, generate, assertions”. It is a lesson: the words, a tiny example, and a lab that already shows the idea. That lab’s Verilog is unchanged.
+
+This is a language lesson. Verilog names wires and a clock. SystemVerilog adds stricter words that this browser lab does not run. The labs you already have stay as they are.
+
+What you notice: A Wishbone interface, generate for-loop, or assert property was pasted into the lab.
+
+Why it happens: Wafer does not parse package, interface, generate, or assertions.
+
+What you change: The Wishbone lab already shows cyc, we, addr, and data as plain ports. Assertions in this app are the Learn Submit check, not SVA.
+
+More detail: generate copies hardware before time starts. A for loop in initial is simulation only. Do not wrap L01’s vector AND in generate.
+
+More detail: Notes: learn/lessons/systemverilog/04-packages-and-interfaces.md, 05-generate.md, 06-assertions.md.
+
+## HDL coding rules
+
+Chapter: HDL lessons
+
+This page is “HDL coding rules”. It is a lesson: the words, a tiny example, and a lab that already shows the idea. That lab’s Verilog is unchanged.
+
+This is a language lesson. Verilog names wires and a clock. SystemVerilog adds stricter words that this browser lab does not run. The labs you already have stay as they are.
+
+What you notice: The wave matches a test once and fails synthesis, or two blocks drive the same net.
+
+Why it happens: Gated clocks, missing defaults, two writers, or initial treated as hardware.
+
+What you change: One clock, data enables, one writer, default on every combo path, <= on flops. Checklist: learn/lessons/hdl-coding/07-checklist.md.
+
+More detail: Contract first (I, O, REL). Do not AND the clock with an enable. Split next-state combo from the register when the block grows.
+
+More detail: Simulation-only: initial, #delay, $display. PicoSoC’s initial boots the lesson; it is not metal. The five labs were not rewritten for these rules.
+

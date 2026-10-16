@@ -84,7 +84,7 @@ export function LabShell() {
   const learnProgress = useLab((s) => s.learnProgress);
   const learnTrack = useLab((s) => s.learnTrack);
   const submitLearn = useLab((s) => s.submitLearn);
-  const related = example.chapter === "tapeout" ? articlesForProject(example.id) : [];
+  const related = articlesForProject(example.id);
   const poolIds = learnTrack === "cmos" ? CMOS_COUNT : LEARN_COUNT;
   const solved = Object.entries(learnProgress).filter(([id, e]) => e.status === "ac" && (learnTrack === "cmos" ? id.startsWith("C") : id.startsWith("L"))).length;
 

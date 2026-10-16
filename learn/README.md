@@ -38,6 +38,7 @@ This folder is a *guide*. It does not replace [Icarus](https://steveicarus.githu
 13. **[NPTEL IIT Kharagpur — VLSI Physical Design](nptel-iitkgp-vlsi-pd/README.md)** — companion notes for Prof. Indranil Sengupta’s 12-week / 64-lecture course (partition → GDS, STA, DRC, DFT, low power)
 14. **[Learn problems (LeetCode-style judge)](problems/README.md)** — 999 in-app RTL problems generated from the 10 levels; stub in, Submit vs hidden golden. **[Plain-language why / math / solution](plain/README.md)** for every problem.
 15. **[CMOS VLSI, 4th-edition companion](cmos-vlsi-4e/README.md)** — original notes on the Weste & Harris outline, plus code problems `Cxx` with solutions in `rtl/` and in [plain/cmos.md](plain/cmos.md)
+16. **[HDL lessons](lessons/README.md)** — Verilog, SystemVerilog, and coding rules. Existing labs and level RTL are not modified. New paste-in sheets live in [lessons/examples](lessons/examples/README.md).
 
 Start tape-out at [tapeout/06-from-examples.md](tapeout/06-from-examples.md). Harden **P100** (heartbeat) before a CPU.
 

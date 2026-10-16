@@ -37,6 +37,7 @@ make L=01 N=001 icarus   # Run first example
 | Path | For | Start Here |
 |------|-----|-----------|
 | **Learning** | Students | [learn/README.md](README.md) → L01 gates |
+| **HDL language** | Verilog, SystemVerilog, coding rules | [learn/lessons/README.md](lessons/README.md) |
 | **Tape-out** | Designers | [learn/tapeout/README.md](tapeout/README.md) → P001 |
 | **NPTEL PD** | Lecture companion | [learn/nptel-iitkgp-vlsi-pd/README.md](nptel-iitkgp-vlsi-pd/README.md) |
 | **Advanced** | Researchers | L09-L10 (TPU, SoC) or P050-P100 |
