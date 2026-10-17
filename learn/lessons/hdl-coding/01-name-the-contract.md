@@ -1,21 +1,9 @@
-# HDL coding 1 — Name the contract first
+# Coding 1 — Say the contract before you type
 
-## Where
+Out loud: inputs, outputs, and when the output may change.
 
-Before any `assign`, write three lines: inputs, outputs, and the relation (when the output is allowed to change).
+Combinational: the output now is a function of the inputs now. Sequential: the value after the next rising edge is a function of what is stored and what the inputs are now.
 
-## Why
+The ALU is the first sentence. Blink is the second. Every tape-out card in this app prints I, O, and REL for the same reason. Read them. Do not rename the ports.
 
-Most “simulator bugs” are two people reading different contracts. One thinks `y` updates now. The other thinks it updates on the next clock.
-
-## The math
-
-Combinational relation: `y(t) = f(inputs(t))`. Sequential relation: `q(t+1) = f(q(t), inputs(t))` where `t` counts rising edges after reset.
-
-## Try this
-
-Every tape-out card already has I / O / REL. The ALU blurb and the blink blurb are contracts too. Read them. Do not rename ports in those labs.
-
-## Checklist line
-
-If you cannot say I, O, and REL in one breath, you are not ready to type the module.
+If you cannot say the contract, you are not ready to elaborate, and you are certainly not ready to sign off a layout.

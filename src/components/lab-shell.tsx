@@ -11,12 +11,14 @@ import {
   RotateCcw,
   SkipForward,
   Square,
+  Terminal,
 } from "lucide-react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { CodeEditor } from "@/components/code-editor";
 import { DieView } from "@/components/die-view";
 import { FlowCanvas } from "@/components/flow-canvas";
 import { FlowStrip } from "@/components/flow-strip";
+import { ForgeView } from "@/components/forge-view";
 import { HandbookView } from "@/components/handbook-view";
 import { HelpPanel } from "@/components/help-panel";
 import { InspectPanel } from "@/components/inspect-panel";
@@ -53,6 +55,7 @@ const WORKSPACES: { id: Workspace; label: string; icon: typeof Cpu }[] = [
   { id: "lab", label: "Labs", icon: Cpu },
   { id: "learn", label: "Learn", icon: Code2 },
   { id: "tapeout", label: "Tape-out", icon: Layers },
+  { id: "forge", label: "Forge", icon: Terminal },
   { id: "book", label: "Handbook", icon: BookOpen },
 ];
 
@@ -148,7 +151,7 @@ export function LabShell() {
                 )}
               >
                 <Icon className="size-3.5" />
-                <span className="text-2xs sm:text-xs">{w.label}</span>
+                <span className={cn("text-2xs sm:text-xs", w.id === "forge" && "max-sm:sr-only")}>{w.label}</span>
               </button>
             );
           })}
@@ -182,6 +185,8 @@ export function LabShell() {
 
       {workspace === "book" ? (
         <HandbookView />
+      ) : workspace === "forge" ? (
+        <ForgeView />
       ) : (
         <>
           <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-border px-2 md:h-10 md:px-3">

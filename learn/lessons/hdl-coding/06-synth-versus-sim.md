@@ -1,26 +1,12 @@
-# HDL coding 6 — Simulation-only versus hardware
+# Coding 6 — What the chip keeps
 
-## Where
-
-Some Verilog exists only in the simulator.
-
-## Why
-
-Synthesis throws it away. Then the chip and the waves disagree.
-
-| Stays as gates or flops | Dropped by synthesis |
+| Stays as gates or flops | Dropped on the way to GDS |
 |---|---|
-| `assign`, clocked `always`, combo `always` | `initial` (except some FPGA RAMs) |
-| parameters, modules | `#delay` |
+| `assign`, clocked `always`, combo `always` | most `initial` blocks |
+| parameters and modules | `#delay` |
 | | `$display`, `$finish` |
-| | testbench clocks |
+| | the testbench clock |
 
-## The math
+PicoSoC’s `initial` fills the ROM so you can see HELLO. I am glad it runs here. I also need you to remember it will not be metal. A boot ROM on a real die is a memory you intended, not an initial block you forgot.
 
-No new arithmetic. The issue is time. A `#5` in simulation inserts 5 time units. The chip has no such statement. The delay becomes whatever the wires actually take.
-
-## Try this
-
-PicoSoC’s `initial` fills the ROM so the lab can boot. A real synth tool drops `initial`. The flow bar’s Lint stage says so. Do not “fix” PicoSoC by deleting the boot ROM in the lab; you would only blank the lesson.
-
-Wafer runs `initial` so you can see HELLO. Remember it will not be metal.
+No new arithmetic in this lesson. The issue is time. `#5` inserts 5 time units in simulation. The chip has whatever delay the wires actually have. Signoff measures that. It does not read your `#5`.

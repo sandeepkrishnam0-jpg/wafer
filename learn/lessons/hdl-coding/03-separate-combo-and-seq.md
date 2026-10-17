@@ -1,14 +1,6 @@
-# HDL coding 3 — Separate combo and sequential
+# Coding 3 — Decide, then store
 
-## Where
-
-Two processes, two jobs.
-
-## Why
-
-The clocked process only stores. The combo process only computes the next value and the outputs. Mixing a big `case` and the register update in one block is legal, and PicoSoC does it, but bugs hide there: a forgotten `<=` becomes a race.
-
-## Pattern
+When a block grows, give the two jobs two processes.
 
 ```verilog
 reg [3:0] state, state_n;
@@ -22,8 +14,6 @@ always @(posedge clk) begin
 end
 ```
 
-`state_n` is this cycle’s decision. `state` is what was stored last edge.
+`state_n` is this cycle’s decision. `state` is what the last edge stored.
 
-## Try this
-
-Read [examples/moore_go.v](../examples/moore_go.v), which keeps the decision and the register in one clocked block on purpose so the lesson stays short. When the block grows, split it. Do not refactor PicoSoC as an exercise in the lab file.
+[examples/moore_go.v](../examples/moore_go.v) keeps the decision inside the clocked block on purpose, so the first machine stays short. UART and PicoSoC are also written that way. Leave them. Split your own code when you cannot see which line is the flop.

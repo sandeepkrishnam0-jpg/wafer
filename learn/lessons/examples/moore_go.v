@@ -1,5 +1,4 @@
-// Lesson sheet — two-state Moore machine. UART is the bigger FSM. Leave uart_tx alone.
-// I: clk, rst, go   O: busy   REL: busy is 1 only in BUSY, updated on posedge.
+// Two names, one flop. busy is 1 only in BUSY. UART is the longer machine. Leave uart_tx alone.
 module moore_go (
   input clk,
   input rst,

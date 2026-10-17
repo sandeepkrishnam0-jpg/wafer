@@ -1,15 +1,15 @@
-# HDL lessons
+# Sit with me: Verilog, SystemVerilog, and a chip you could sign
 
-Original lessons for three subjects. They do not replace the 10 levels or the CMOS notes, and they do not change any existing lab or `learn/levels` file.
+These pages are spoken lessons. Same examples as before. The labs were not rewritten.
 
-| Track | Folder | You can paste into Wafer? |
-|---|---|---|
-| Verilog | [verilog/](verilog/01-wires-not-programs.md) | Yes, the subset in each lesson |
-| SystemVerilog | [systemverilog/](systemverilog/01-what-sv-adds.md) | No. Icarus or Verilator |
-| HDL coding | [hdl-coding/](hdl-coding/01-name-the-contract.md) | The rules apply to Verilog you already have |
+Read them here, or open **Handbook → HDL lessons** in the app. Each lab now has a button, **From this RTL to signoff**.
 
-The five Labs (blink, ALU, UART, Wishbone, PicoSoC) are the examples. This folder only points at them. Their source is unchanged.
+| If you can say this out loud | Open |
+|---|---|
+| y is 1 only when a and b are both 1 | [Verilog 1](verilog/01-wires-not-programs.md) and the ALU lab |
+| A reg is not a flop unless a clock writes it | [Verilog 3](verilog/03-numbers-wire-reg.md) |
+| `<=` means everyone reads the old value first | [Verilog 5](verilog/05-always-and-nba.md) and blink |
+| `always_ff` is the company spelling of that flop | [SystemVerilog 2](systemverilog/02-logic-and-always-ff.md) |
+| I will not sign until timing, DRC, and LVS agree with the waves | [RTL to signoff](signoff/01-from-rtl-to-gds.md) |
 
-New one-page modules, if you want a blank sheet instead of a lab, are in [examples/](examples/README.md).
-
-Open **Handbook → HDL lessons** in the app for the same pages.
+Paste-in sheets that are **not** the labs: [examples/](examples/README.md).

@@ -1,31 +1,19 @@
-# Verilog 1 — Wires, not a program
+# Verilog 1 — I am not writing a program
 
-## Where
+Sit with me. A C function runs steps and returns one answer. We are not doing that. We are naming wires, and we are saying when those wires change.
 
-You are describing a circuit. A C function runs steps and returns one answer. Verilog names wires and says how they change when time moves.
+A bit is 0 or 1. Eight bits hold 0 through 255, because 2^8 − 1 is 255. There is no return.
 
-## Why
+Say this AND out loud: y is 1 only when a is 1 and b is 1. If a is 1 and b is 0, y is 0 in the same instant. No clock.
 
-If you write Verilog like a `for` loop that “computes y”, synthesis will try to build that loop as gates that all exist at once. Simulation will also run the loop as events. Those two readings only match when you meant hardware.
+```verilog
+module and2 (input a, input b, output y);
+  assign y = a & b;
+endmodule
+```
 
-## The math
+That file is [examples/and2.v](../examples/and2.v). The ALU lab is the same idea with more operations. Open the ALU and poke `op`, `a`, and `b`. Do not edit it.
 
-A bit is 0 or 1. N bits name the integers `0 … 2^N − 1`. Time is not a line number. Time is a list of events: a value changes, then other values that depend on it change, then the clock edge may store a bit.
+Blink is the other half of a SoC. `led` changes only after the clock rises, and it remembers. Decisions are combo, like the ALU. Memory is flops, like blink.
 
-## Inputs and outputs
-
-Inputs are ports other blocks drive. Outputs are ports this block drives. There is no `return`.
-
-## How
-
-1. Write the module name and the ports.
-2. Say which outputs follow inputs immediately (`assign`) and which wait for a clock (`always @(posedge clk)`).
-3. Simulate. Do not think “the function finished.”
-
-## Try this (unchanged lab)
-
-The ALU lab is combinational: `y` follows `op`, `a`, and `b` in the same moment. The blink lab waits for the clock.
-
-## Wafer
-
-Paste RTL only. The lab clocks `clk` for you. Do not paste a C program or a `#10` testbench.
+On the way to silicon, synthesis keeps the gates and the flops and throws away your comments. Signoff asks whether the value still arrives before the next clock. If the story was a program, the metal will not match it.

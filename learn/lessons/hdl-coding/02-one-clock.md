@@ -1,21 +1,13 @@
-# HDL coding 2 — One clock
+# Coding 2 — One clock, and reset that you can point at
 
-## Where
+One drumbeat in a block you are learning. Bits that cross into a second clock need a handshake. Skip that until the one-clock designs are boring.
 
-The drumbeat. Almost every notebook in a beginner block shares it.
+Enable is data:
 
-## Why
+```verilog
+q <= en ? d : q;
+```
 
-`always @(posedge clk or posedge clk2)` is two domains. Bits that cross without a handshake tear. Gating the clock with `assign clk_g = clk & en` makes a skinny pulse that fails timing. Use a clock enable: the flop still sees `clk`, and `en` picks whether to load.
+`assign clk_g = clk & en` is how a pulse dies in routing. Signoff will show a clock that does not reach the flop.
 
-## The math
-
-Enable form: `q <= en ? d : q`. On edges where `en` is 0, `q` stays. The clock period does not change.
-
-## Try this
-
-[examples/dff_en.v](../examples/dff_en.v). Blink has no enable; it always adds 1. Leave blink’s clock alone.
-
-## Reset
-
-Prefer synchronous reset in this lab (`if (rst)` inside the posedge block), matching blink and PicoSoC. Active-low `rst_n` must be compared against 0, not 1.
+Reset every register you will read, or the wave starts as X and X is not 0. Blink and PicoSoC use synchronous reset inside the posedge block. Copy that habit. Active-low `rst_n` is compared with 0, not with 1. Getting the polarity wrong makes a live chip look dead.

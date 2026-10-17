@@ -1,25 +1,11 @@
-# Verilog 8 — State machines
+# Verilog 8 — A notebook with names
 
-## Where
+A state machine is a flip-flop whose next value depends on the current name and the inputs.
 
-You are in the controller. Data moves in the datapath. The state machine picks the step.
+Idle and busy. Input `go`. Output `busy` is 1 only while we are in busy. That is [examples/moore_go.v](../examples/moore_go.v). Paste that if you want the short one.
 
-## Why
+The UART lab is the long one: idle, then a start bit, eight data bits, and a stop bit. Step it and watch the bit index. Leave `uart_tx` alone.
 
-A state is a register. The next state is a function of this state and the inputs. The output is either a function of state only (Moore) or of state and inputs (Mealy).
+When the block gets hard to read, split it. One `always @(*)` decides the next state. One `always @(posedge clk)` stores it. PicoSoC keeps the decision and the register together, and that is legal. Do not refactor PicoSoC to practice the split.
 
-## The math
-
-Two states, `S0=0` and `S1=1`. Input `go`. Next state is `S1` when `state==S0 && go`, else `S0` when `state==S1`, else stay. That is one bit of memory plus a mux.
-
-## Example
-
-[examples/moore_go.v](../examples/moore_go.v). Output `busy` is 1 only in `S1`.
-
-## Try this
-
-The UART lab is a bigger machine: idle, then shift 10 bits, then idle. Step it. Do not edit `uart_tx` to learn the two-state toy.
-
-## Coding rule
-
-One `always @(posedge clk)` updates `state`. A separate `assign` or `always @(*)` computes outputs if they are combo. See the HDL coding track.
+At signoff, each state is still flops, and the decision is still gates between them. The names do not appear in the GDS. The timing of those gates does.

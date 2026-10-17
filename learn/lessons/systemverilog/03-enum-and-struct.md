@@ -1,14 +1,6 @@
-# SystemVerilog 3 — enum and struct
+# SystemVerilog 3 — Names for states, bundles for buses
 
-## Where
-
-Names for states and bundles of fields.
-
-## Why
-
-`parameter S0 = 2'd0` works in Verilog and in Wafer. An `enum` makes the tool reject a state you did not list. A `struct` groups `valid` and `data` so you do not pass two unrelated buses that drift apart.
-
-## Example (not Wafer)
+Not for this editor.
 
 ```systemverilog
 typedef enum logic [1:0] {IDLE, BUSY, DONE} state_t;
@@ -18,14 +10,8 @@ typedef struct packed {
 } pkt_t;
 ```
 
-`state_t` is 2 bits. `IDLE` is 0 unless you set values. A packed struct is still just bits on a wire: 1 + 8 = 9 bits, `valid` in the high bit if you listed it first.
+`state_t` is two bits. The compiler rejects a state you did not list. A packed struct is still bits: valid on top, then 8 data bits, 9 bits total.
 
-## Verilog you can paste
+In Verilog you can paste, use parameters. [examples/moore_go.v](../examples/moore_go.v) names IDLE and BUSY that way. The UART uses a bit index instead of an enum. Leave the UART file alone.
 
-Use parameters:
-
-```verilog
-localparam IDLE = 2'd0, BUSY = 2'd1, DONE = 2'd2;
-```
-
-[examples/moore_go.v](../examples/moore_go.v) does that. The UART lab uses a bit index instead of names. Leave the UART file alone.
+The names disappear in the netlist. The bit widths must not. A struct that silently changes width is a bus that no longer plugs into the slave, and LVS or a system test will catch what a pretty waveform missed.

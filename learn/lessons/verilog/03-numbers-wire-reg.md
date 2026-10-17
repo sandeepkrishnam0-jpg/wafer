@@ -1,37 +1,9 @@
-# Verilog 3 — Numbers, wire, and reg
+# Verilog 3 — Say the number, then say if it remembers
 
-## Where
+`1'b0` is one bit, value 0. `8'd255` is eight bits, value 255. `8'hA5` is 165 in decimal. A bare `255` does not tell the tool the width. Do not make it guess.
 
-You are naming the nets inside the box.
+A `wire` is a connection. It does not remember. A `reg` is a name a procedure assigns. Here is the sentence that makes people pros: **a reg is a flip-flop only when you assign it with `<=` inside `always @(posedge clk)`.**
 
-## Why
+The ALU’s `y` is a `reg` and it is **not** a flop, because the always is `@(*)`. Blink’s `led` is a `reg` and it **is** a flop. Open both labs and find those two lines. Do not change them.
 
-`wire` is a connection. It does not remember. `reg` is a variable that a procedure (`always` or `initial`) assigns. A `reg` is not automatically a flip-flop. A flip-flop is a `reg` assigned with `<=` inside `always @(posedge clk)`.
-
-## The math
-
-| Literal | Meaning |
-|---|---|
-| `1'b0` | 1 bit, binary 0 |
-| `4'b1010` | 4 bits, binary 1010 |
-| `8'd255` | 8 bits, decimal 255 |
-| `8'hA5` | 8 bits, hex A5 |
-
-Width mismatch truncates or zero-extends. It does not error.
-
-## Example
-
-```verilog
-wire [3:0] sum;
-reg q;
-assign sum = a + b;          // wire, combo
-always @(posedge clk) q <= d; // reg that is a flop
-```
-
-## Try this
-
-Blink’s `led` is a `reg` and a flop, because the assignment is `<=` on `posedge clk`. The ALU’s `y` is a `reg` and is not a flop, because it is assigned in `always @(*)`.
-
-## Not in Wafer
-
-`logic` is SystemVerilog. Use `wire` and `reg` here.
+SystemVerilog later replaces this argument with `logic`. This lab stays on `wire` and `reg` so you can see the difference. Signoff checks widths and clocks, not which of those two words you prefer, as long as the hardware you built is the hardware you named.

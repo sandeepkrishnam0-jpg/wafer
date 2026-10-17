@@ -1,25 +1,11 @@
-# Verilog 6 — if and case
+# Verilog 6 — Every path has to say what y is
 
-## Where
+`if` and `case` are muxes when every output is assigned on every path. Forget a path inside `always @(*)` and the circuit remembers the old value. That is a latch. A latch is not a clocked notebook. Timing signoff hates a latch you did not mean.
 
-You are choosing which equation drives a wire.
+`op` in the ALU is 3 bits, so there are 8 opcodes. `default` covers the ones you did not name. It is already in the file. Do not delete it.
 
-## Why
+Try the numbers in the ALU lab: `a=3`, `b=1`, `op=0` gives `y=4`. `op=2` is AND.
 
-`if` and `case` are muxes when every output is assigned on every path. If some path forgets an assignment inside `always @(*)`, synthesis keeps the old value. That is a latch, not a mux.
+`casex` treats X as don’t-care. That is optimistic and it hides bugs. Prefer `case` and `default`.
 
-## The math
-
-A `case` on a 3-bit `op` has 8 arms (0 through 7). Arms you do not write are still real opcodes. Give them `default`.
-
-## Example
-
-The ALU lab is this lesson. `op` picks add, subtract, AND, OR, XOR, NOT, or shift. `default` copies `a`. `z` is 1 when `y` is 0.
-
-## Try this
-
-Poke `op`, `a`, and `b` in the ALU lab. Do not rewrite the ALU. Watch `y` change with no clock.
-
-## Wafer vs others
-
-`casex` treats X and Z as don’t-care. That is optimistic. Prefer `case` and an explicit `default`.
+The Lint stage in the app warns when a case has no default. That warning is a teaching sketch. Yosys and Verilator are the tools a team trusts before synthesis.

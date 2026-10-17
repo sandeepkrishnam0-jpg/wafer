@@ -1,20 +1,6 @@
-# SystemVerilog 2 — logic, always_comb, always_ff
+# SystemVerilog 2 — The same flop, company spelling
 
-## Where
-
-These three words split what Verilog overloads onto `reg` and `always`.
-
-## Why
-
-- `logic` can be a net or a variable. One type, fewer `wire`/`reg` mistakes.
-- `always_comb` is combinational. The sensitivity list is automatic. You still must assign every output on every path.
-- `always_ff @(posedge clk)` is sequential. Tools warn if you infer a latch here.
-
-## The math
-
-Same as Verilog. `q` after the clock is `d` if `en` is 1, else the old `q`. Reset forces 0.
-
-## Example (Verilator / Icarus, not Wafer)
+This is not for the Wafer editor. It is the flip-flop you will type on a SoC.
 
 ```systemverilog
 module dff_sv (
@@ -30,6 +16,8 @@ module dff_sv (
 endmodule
 ```
 
-## Same circuit in this app
+`logic` ends the wire-versus-reg argument. `always_ff` says notebook. `always_comb` says cloud of gates, and it builds its own sensitivity list. You must still assign every output on every path or you grow a latch.
 
-[examples/dff_en.v](../examples/dff_en.v) is the Verilog Wafer can run. The blink lab is the counter form. Neither file was rewritten to SV.
+The file is [examples/sv_dff.sv](../examples/sv_dff.sv). Run it with Verilator. The same contract in this lab is [examples/dff_en.v](../examples/dff_en.v) and the blink counter. I did not change blink.
+
+`Verilator --lint-only` is how you ask “did always_ff stay a flop?” before synthesis. That question comes back at signoff as a timing path that should have been a clocked endpoint.

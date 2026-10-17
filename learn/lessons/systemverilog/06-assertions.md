@@ -1,30 +1,13 @@
-# SystemVerilog 6 — Assertions
+# SystemVerilog 6 — A sentence the simulator must keep true
 
-## Where
-
-An assertion is a sentence the simulator checks: “this must be true.”
-
-## Why
-
-A testbench that only prints waves can miss a one-cycle bug. `assert property` fails the run when the sentence breaks.
-
-## Example (Verilator, not Wafer)
+Not for this editor.
 
 ```systemverilog
-// one-hot grant: at most one bit of g[3:0] is 1
 assert property (@(posedge clk) $onehot0(g));
 ```
 
-`$onehot0` allows all zeros. `$onehot` does not. The clock in the property is the sampling edge.
+That says: on each rising clock, at most one bit of `g` is 1. Two grants means two masters think they own the bus. The run should fail.
 
-## Immediate check
+`$onehot0` allows nobody. `$onehot` does not.
 
-```systemverilog
-always_ff @(posedge clk) begin
-  if (!rst) assert (count <= 8'h0F);
-end
-```
-
-## Try this
-
-Wafer has no assertions. The Learn judge is the check: Submit compares your module to a hidden golden. That is a different mechanism with the same goal. Do not paste `assert property` into the editor.
+Learn Submit in this app is a different checker: it compares your module to a hidden golden. Use it. On a SoC team, also keep assertions in simulation until the same contracts are believed after layout. A GDS that was never checked against “only one grant” is how a bus hangs in silicon.

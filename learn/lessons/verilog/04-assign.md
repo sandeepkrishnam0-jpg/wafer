@@ -1,34 +1,14 @@
-# Verilog 4 — Continuous assign
+# Verilog 4 — The equation that updates now
 
-## Where
+`assign` means: whenever an input changes, recompute the output before time moves on.
 
-You are drawing a cloud of gates with no memory.
+```verilog
+assign y = s ? d1 : d0;   // mux: s==1 copies d1, else d0
+assign y = a & b;          // AND
+```
 
-## Why
+[examples/mux2.v](../examples/mux2.v) is the mux. Paste it if you want a blank sheet. The ALU is the lab. Set `a` to 3, `b` to 1, `op` to 0. `y` becomes 4. Set both inputs to 0. `y` is 0 and `z` is 1. You do not press Step. There is no clock.
 
-`assign y = a & b;` means: whenever `a` or `b` changes, recompute `y` before time moves on. That is the Boolean equation, not a stored result.
+Never write `assign q = ~q`. That loop never goes quiet. A flip-flop is how you invert over time, not a delay.
 
-## The math
-
-| Operator | Gate |
-|---|---|
-| `&` | AND |
-| `|` | OR |
-| `^` | XOR |
-| `~` | NOT |
-| `==` | equal, 1 bit |
-| `?:` | mux |
-
-`y = s ? d1 : d0` is a 2-to-1 mux. If `s` is 1, the output copies `d1`. If `s` is 0, it copies `d0`.
-
-## Example
-
-See [examples/mux2.v](../examples/mux2.v).
-
-## Try this
-
-Learn level L01 example 001 is a 1-bit AND. Leave that file as it is. Paste `mux2` if you want a fresh sheet.
-
-## Failure
-
-`assign q = ~q` is a loop. The simulator never goes quiet. Do not “fix” it with a delay. Use a flip-flop.
+Synthesis keeps this equation as gates. If the gates are too slow for the clock you promise later, static timing fails signoff. You pipeline or you slow the clock. You do not add a `#5` and hope. Delays are not gates.

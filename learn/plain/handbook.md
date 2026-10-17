@@ -1,6 +1,6 @@
-# Handbook — plain-language bug stories
+# Handbook — plain-language pages
 
-Each page is something that goes wrong while designing a chip, told simply: what you notice, why it happens, and what you change.
+Bug stories say what you notice, why it happens, and what you change. HDL lessons are spoken walkthroughs of the same examples, from the wires through signoff. The labs themselves are not rewritten.
 
 ## Write the I/O contract before the RTL
 
@@ -662,11 +662,15 @@ What you notice: The module was written like a function that returns when it is 
 
 Why it happens: Line order is not time. Synthesis builds every line as hardware that exists together.
 
-What you change: Name ports, then say which outputs are combo and which wait for a clock. Read learn/lessons/verilog/01-wires-not-programs.md.
+What you change: Name the wires, then say which outputs change now and which wait for a clock. The ALU lab is the first. Blink is the second. Do not edit either file.
 
-More detail: A bit is 0 or 1. N bits hold 0 … 2^N − 1. There is no return value.
+More detail: Sit with me. We are not writing a program that finishes and returns. We are naming wires. A bit is only 0 or 1. Eight bits are a whole number from 0 to 255, because 2^8 - 1 is 255.
 
-More detail: The ALU lab is the combo picture. Blink is the clock picture. Their sources were not changed.
+More detail: Say an AND out loud: y is 1 only when a is 1 and b is 1. If a is 1 and b is 0, y is 0 in the same instant. No clock. That cloud of gates is what the ALU lab already is. Open it and poke op, a, and b.
+
+More detail: Blink is the other half. led does not change when you look at it. It changes after the clock rises, and it remembers. A SoC is both: the ALU decides, the flops remember, the bus connects them.
+
+More detail: On the way to a chip, synthesis keeps the AND and the flop and throws away comments. Place-and-route gives them metal. Signoff asks whether the value still arrives before the next clock. If you wrote this like C, the gates will not match the story you told.
 
 ## Modules, ports, wires, and regs
 
@@ -678,11 +682,17 @@ This is a language lesson. Verilog names wires and a clock. SystemVerilog adds s
 
 What you notice: A reg was treated as a flip-flop, or a width was guessed.
 
-Why it happens: reg only means a procedure assigns it. A flop is reg plus <= inside always @(posedge clk). 8'd255 is 8 bits; a bare 255 is not.
+Why it happens: reg only means a procedure assigns it. A flop is a reg assigned with <= inside always @(posedge clk). 8'd255 is 8 bits. A bare 255 is not a width.
 
-What you change: Write ANSI ports and sized literals. Lesson sheets: learn/lessons/examples/and2.v. Notes: verilog/02 and verilog/03.
+What you change: Write the pins first, with a size on every number. The ALU already uses 8-bit a, b, and y. Leave that file. A blank AND is learn/lessons/examples/and2.v.
 
-More detail: input [7:0] a is 0 to 255. assign drives a wire. A reg in always @(*) is still combinational, which is why ALU y is not a flop.
+More detail: A module is a box. Ports are the pins. Say each pin: input a, input b, output y. Inside, a wire is a connection. It does not remember. A reg is a name you assign from always. It remembers only if the assignment is <= on posedge clk.
+
+More detail: Write numbers with a width. 1'b1 is one bit. 8'hA5 is eight bits, hex A5, which is 165 in decimal. A bare 255 can be wider than the wire you meant and get cut off in silence.
+
+More detail: Look at the ALU. y is declared reg, and it is not a flip-flop, because the always is @(*). It recomputes when op, a, or b changes. The professional habit is: the word reg does not mean memory. The clock does.
+
+More detail: At signoff nobody grades the word reg. They check that every pin you promised is still the same width after synthesis. An 8-bit value quietly chopped to 4 bits is how a SoC boots in simulation and wraps on silicon.
 
 ## assign, if, and case
 
@@ -692,15 +702,19 @@ This page is “assign, if, and case”. It is a lesson: the words, a tiny examp
 
 This is a language lesson. Verilog names wires and a clock. SystemVerilog adds stricter words that this browser lab does not run. The labs you already have stay as they are.
 
-What you notice: Yosys would infer a latch, or y never matches the truth table.
+What you notice: The output matched one test and then stuck, or a case forgot an opcode.
 
-Why it happens: assign is a Boolean equation. case without a value on every path remembers the old one.
+Why it happens: assign is a Boolean equation that updates immediately. A case that misses a path remembers the old value. That memory has no clock. It is a latch.
 
-What you change: Give every combo output a default. The ALU lab already has default. Sheet: learn/lessons/examples/mux2.v.
+What you change: Assign every combo output on every path. The ALU already has default: y = a. Do not delete it. A small mux you may paste is learn/lessons/examples/mux2.v.
 
-More detail: y = s ? d1 : d0 is a 2-to-1 mux. AND is &. Do not write assign q = ~q.
+More detail: Say the mux out loud. s chooses. If s is 1, y copies d1. If s is 0, y copies d0. That is assign y = s ? d1 : d0. AND is &, OR is |, XOR is ^, NOT is ~.
 
-More detail: Full notes: learn/lessons/verilog/04-assign.md and 06-if-and-case.md.
+More detail: Now sit in the ALU. op is 3 bits, so there are 8 opcodes, 0 through 7. You can see add, subtract, AND, OR, XOR, NOT, and shift. Whatever you did not name still exists. default is the honest answer for the rest.
+
+More detail: Try this without editing the file. Set a to 3, b to 1, and op to 0. y becomes 4, and z is 0. Set a and b to 0 with op 0. y is 0 and z is 1. Same moment. You do not need Step, because there is no clock.
+
+More detail: Do not ship a case without default. The latch it infers is level-sensitive, so static timing cannot treat it as a normal flip-flop, and signoff slips. The Lint stage here warns about a missing default. Yosys or Verilator is the real lint. This sketch is the reminder.
 
 ## always, blocking =, and nonblocking <=
 
@@ -710,15 +724,19 @@ This page is “always, blocking =, and nonblocking <=”. It is a lesson: the w
 
 This is a language lesson. Verilog names wires and a clock. SystemVerilog adds stricter words that this browser lab does not run. The labs you already have stay as they are.
 
-What you notice: A shift register moved every stage in one clock, or a jump never won.
+What you notice: A jump never happened, or a shifter moved every stage in one clock.
 
-Why it happens: = is visible to the next line now. <= samples every right-hand side first. Two NBAs to one reg: the last one wins.
+Why it happens: = writes now, so the next line sees the new value. <= lets every right-hand side use the old value, then updates. Two <= to the same reg on one edge: the last one wins.
 
-What you change: Clocked state uses <= only, with if/else so only one write fires. Notes: learn/lessons/verilog/05-always-and-nba.md.
+What you change: Clocked state uses <= only, and if/else so only one write fires. Blink and PicoSoC already do this. Do not edit them.
 
-More detail: Bad: if (load) pc <= tgt; pc <= pc + 1. The increment always wins. Write else on the increment.
+More detail: Hear the difference. Blocking = hands you the new note before the next sentence. Nonblocking <= means everyone reads the old board, then the new values land together.
 
-More detail: Step blink. led changes after the edge. PicoSoC uses the same rule for pc. Neither file was edited.
+More detail: This fails: if (load) pc <= tgt; pc <= pc + 1. Both writes are scheduled, and the +1 is last, so the jump dies. Write else pc <= pc + 1 so only one of them runs.
+
+More detail: Step blink. After reset, led is 00. One Step, it is 01. The add used the old led. PicoSoC uses the same habit for pc: one clocked always, <=, and the jump in an else.
+
+More detail: Teams review this before anyone mentions GDS. A race that one simulator happened to pass becomes a different bit in another simulator, then a bad netlist. Signoff cannot repair an equation that was never the one you meant.
 
 ## Flip-flops, reset, and state machines
 
@@ -728,15 +746,21 @@ This page is “Flip-flops, reset, and state machines”. It is a lesson: the wo
 
 This is a language lesson. Verilog names wires and a clock. SystemVerilog adds stricter words that this browser lab does not run. The labs you already have stay as they are.
 
-What you notice: q stays X, or a controller skips a step.
+What you notice: The wave stays X, or the controller skips a step.
 
-Why it happens: Flops power up unknown until reset. Next state is a function of state and inputs, stored on posedge.
+Why it happens: A flop powers up unknown. Reset is the first known write. Next state is a function of this state and the inputs, stored on the rising clock.
 
-What you change: Reset every architectural reg. Blink is the counter. UART is the long FSM. A two-state sheet is learn/lessons/examples/moore_go.v.
+What you change: Reset every reg you will read. Blink is the counter. UART is the long machine. A two-state sheet, separate from both, is learn/lessons/examples/moore_go.v.
 
-More detail: On each rising edge, if rst then q is 0, else q is the next value. The old value is what you read during the edge.
+More detail: Picture a notebook that takes one new number only when the clock rises. If reset is 1 on that edge, write 0. Otherwise write the next value. During the edge you still see the old number. That is why we use <=.
 
-More detail: Notes: learn/lessons/verilog/07-flip-flops.md and 08-state-machines.md. Enable form, not a gated clock: learn/lessons/examples/dff_en.v.
+More detail: Blink is that notebook tied to lights. Press Reset, then Step. led walks 00, 01, 02. After 256 clocks an 8-bit counter is 0 again, because 256 mod 256 is 0. Do not rewrite blink.
+
+More detail: A state machine is the same notebook with names. Idle and busy. Input go. The output busy is 1 only in the busy state. UART stretches this across a start bit, eight data bits, and a stop bit. Step it and watch the bit index. Leave uart_tx alone.
+
+More detail: Do not build a clock with clk & en. That pulse gets skinny after routing and fails timing. Write q <= en ? d : q so the clock stays regular. The sheet dff_en.v is that pattern, and it is not the blink file.
+
+More detail: At signoff the clock period is a real number. These labs teach 20 ns. Setup fails when the next-state logic is slower than that. You add a pipeline flop or you slow the clock. You do not delete the reset to make the warning go away.
 
 ## Memories and testbenches
 
@@ -746,13 +770,19 @@ This page is “Memories and testbenches”. It is a lesson: the words, a tiny e
 
 This is a language lesson. Verilog names wires and a clock. SystemVerilog adds stricter words that this browser lab does not run. The labs you already have stay as they are.
 
-What you notice: A testbench was pasted into Wafer, or a memory was expected to be a port.
+What you notice: A testbench was pasted into the lab, or the program vanished when someone said synthesis.
 
-Why it happens: reg [7:0] mem [0:63] is internal storage. #delay and $dumpfile are Icarus. Wafer’s toolbar is the testbench.
+Why it happens: A memory is an array inside the chip, not a port. #delay and $dumpfile belong to Icarus. This toolbar is the testbench. initial runs here and is dropped by synthesis.
 
-What you change: Use Reset / Step / probe here. Run iverilog only outside the browser. Notes: verilog/09-memories.md and 10-testbenches.md.
+What you change: Use Reset, Step, and the probe. For a VCD, run iverilog outside the browser. PicoSoC already has the memories. Do not delete the boot ROM.
 
-More detail: PicoSoC already has imem, dmem, and the register file. Leave the boot ROM in place. initial is how the lab loads it. Synthesis drops initial.
+More detail: Say it simply. reg [7:0] mem [0:63] is 64 mailboxes, each holding 0 to 255. The address is the mailbox number. Six address bits pick 64 rows because 2^6 is 64. we decides whether this clock stores the write data.
+
+More detail: PicoSoC already has three: imem for the program, dmem for data, and rf for the registers. Reset, Step, and watch pc_vis. The instruction at that address is ir_vis. That is a SoC small enough to see. The source stays as it is.
+
+More detail: The program is loaded in initial. Hold both truths. Here, initial is how HELLO gets into the ROM so you can watch it. A synthesis tool throws initial away. A real chip needs those bits in a ROM, a bootloader, or a RAM filled from outside.
+
+More detail: A testbench is not silicon. It wiggles a clock with #10 and checks y. Paste that here and the delay does nothing. Keep the chip file and the testbench file apart. Later the testbench is replaced by checks that still pass when routing delays come back from the layout.
 
 ## SystemVerilog: logic, always_ff, types
 
@@ -764,13 +794,19 @@ This is a language lesson. Verilog names wires and a clock. SystemVerilog adds s
 
 What you notice: Elaborate failed on logic, always_ff, enum, or struct.
 
-Why it happens: Those words are IEEE 1800. This simulator is a Verilog-2001 subset on purpose.
+Why it happens: Those are SystemVerilog words. This lab speaks Verilog-2001 on purpose so you can see the event queue.
 
-What you change: Keep SV in Verilator or Icarus. The same flop in Verilog is dff_en.v or the blink lab. Read learn/lessons/systemverilog/01 through 03.
+What you change: Learn the SystemVerilog so you can write it on a SoC team. Simulate that file with Verilator or Icarus. Run blink and dff_en.v here.
 
-More detail: always_ff is a clocked process. always_comb is combo with an automatic sensitivity list. enum names states. A packed struct is still just bits.
+More detail: I am going to show you the same flip-flop a SoC team would type, then the Verilog you can run beside me.
 
-More detail: sv_dff.sv is the not-Wafer sheet. Do not replace the blink source with it.
+More detail: They write logic instead of arguing wire versus reg. They write always_ff @(posedge clk) for the notebook and always_comb for the cloud of gates. If reset is 1, q becomes 0, else q becomes d. Same math as the reset in blink.
+
+More detail: An enum gives states names the compiler checks, such as IDLE, BUSY, and DONE. A packed struct groups valid and data on one bus. It is still just bits. One valid bit above eight data bits is nine bits.
+
+More detail: Do not paste always_ff into this editor. learn/lessons/examples/sv_dff.sv is for Verilator. learn/lessons/examples/dff_en.v is the file this lab runs. Being able to write both, and knowing which tool accepts which, is the job.
+
+More detail: Signoff does not care that you wrote the word logic. It cares that always_ff stayed a flip-flop and always_comb did not grow a latch. Verilator --lint-only is the inexpensive version of that review.
 
 ## Packages, interfaces, generate, assertions
 
@@ -780,15 +816,19 @@ This page is “Packages, interfaces, generate, assertions”. It is a lesson: t
 
 This is a language lesson. Verilog names wires and a clock. SystemVerilog adds stricter words that this browser lab does not run. The labs you already have stay as they are.
 
-What you notice: A Wishbone interface, generate for-loop, or assert property was pasted into the lab.
+What you notice: An interface, a generate loop, or an assertion was pasted into the lab.
 
-Why it happens: Wafer does not parse package, interface, generate, or assertions.
+Why it happens: This simulator does not parse package, interface, generate, or assert property.
 
-What you change: The Wishbone lab already shows cyc, we, addr, and data as plain ports. Assertions in this app are the Learn Submit check, not SVA.
+What you change: Open the Wishbone lab. cyc, we, addr, and data are the bundle an interface would have wrapped. Leave those ports as they are.
 
-More detail: generate copies hardware before time starts. A for loop in initial is simulation only. Do not wrap L01’s vector AND in generate.
+More detail: A package is a shared dictionary of types. An interface is one plug for a whole bus so every block sees the same widths. This browser cannot compile either one. The idea is already on screen: the Wishbone lab is one hallway, those port names, a master, and a GPIO slave.
 
-More detail: Notes: learn/lessons/systemverilog/04-packages-and-interfaces.md, 05-generate.md, 06-assertions.md.
+More detail: generate copies a block before time starts. A loop to 8 builds eight real adders. The same loop inside initial only runs in simulation. Mixing them up is how a netlist explodes. You do not need generate for an 8-bit AND. assign y = a & b already applies to every bit.
+
+More detail: An assertion is a sentence the simulator must keep true. On each rising clock, at most one grant bit may be 1. If two masters are chosen, the run fails. Learn Submit in this app compares your module to a hidden golden. Different tool, same goal.
+
+More detail: The engineer who signs off still wants those sentences in the company repo, run by Verilator or a SystemVerilog simulator, before anyone trusts the GDS. Keep them out of this editor.
 
 ## HDL coding rules
 
@@ -798,13 +838,47 @@ This page is “HDL coding rules”. It is a lesson: the words, a tiny example, 
 
 This is a language lesson. Verilog names wires and a clock. SystemVerilog adds stricter words that this browser lab does not run. The labs you already have stay as they are.
 
-What you notice: The wave matches a test once and fails synthesis, or two blocks drive the same net.
+What you notice: The wave matched once, then synthesis or another simulator disagreed.
 
-Why it happens: Gated clocks, missing defaults, two writers, or initial treated as hardware.
+Why it happens: Two writers on one net, a clock made with AND, a missing default, or initial treated as hardware.
 
-What you change: One clock, data enables, one writer, default on every combo path, <= on flops. Checklist: learn/lessons/hdl-coding/07-checklist.md.
+What you change: One clock. Enables are data, not a gate on clk. One writer per net. <= on flops. A default on every combo path. The spoken checklist is learn/lessons/hdl-coding/07-checklist.md.
 
-More detail: Contract first (I, O, REL). Do not AND the clock with an enable. Split next-state combo from the register when the block grows.
+More detail: Write the contract before the code, out loud. Inputs, outputs, and when the output may change. Combinational means now. A flip-flop means the next rising edge.
 
-More detail: Simulation-only: initial, #delay, $display. PicoSoC’s initial boots the lesson; it is not metal. The five labs were not rewritten for these rules.
+More detail: One clock in a block you are still learning. q <= en ? d : q keeps that clock clean. clk & en does not survive routing, and signoff will say the pulse vanished.
+
+More detail: Each net has one equation. Do not assign y from a continuous assign and also from an always. Mux the choices in front of a single write.
+
+More detail: When a controller gets long, split it. always @(*) computes the next state. always @(posedge clk) stores it. PicoSoC keeps both jobs in one block, and that is legal. Do not refactor that file as homework.
+
+More detail: Before you call the block ready for synthesis, Step once and point at the wave that proves the contract. Comments, initial, delays, and $display will not be on the die.
+
+## From this RTL to signoff
+
+Chapter: HDL lessons
+
+This page is “From this RTL to signoff”. It is a lesson: the words, a tiny example, and a lab that already shows the idea. That lab’s Verilog is unchanged.
+
+This is a language lesson. Verilog names wires and a clock. SystemVerilog adds stricter words that this browser lab does not run. The labs you already have stay as they are.
+
+What you notice: The waves looked right, and it was unclear what else a chip needs.
+
+Why it happens: Simulation checks the story. Signoff checks that the metal still tells that story at a real clock period.
+
+What you change: Keep the labs as they are. Walk Spec, RTL, Sim, Lint, SDC, Synth, P&R, and GDS on the bar. Only Sim is a real simulator. Later stages are teaching sketches, not a foundry file.
+
+More detail: Stay with a block you already trust. Blink is enough. You do not need a bigger CPU to learn the path, and you do not need to edit blink.
+
+More detail: RTL is the words you wrote: flops and an add. Sim is Reset, Step, and your finger on led. If the number is wrong here, stop. Silicon will not invent the right equation.
+
+More detail: Lint looks for a latch, a blocking = on a clock, and an initial you forgot is simulation-only. PicoSoC's boot ROM is that kind of initial. The Lint button explains the file you have open. It is not a full lint tool.
+
+More detail: A constraint file tells timing what on time means. These lessons use a 20 ns clock. Synthesis maps Verilog to gates and drops comments, delays, and usually initial. Place and route draws those gates and the wires between them.
+
+More detail: Static timing asks whether the add finishes before the next tick. If it does not, add a pipeline flip-flop or slow the clock. DRC checks the drawing against the factory spacing rules. LVS checks the drawing still matches the gates.
+
+More detail: The GDS is the file you would send out. Download sketch in this app is text so you can see the cells. It is not a SKY130 file and not a foundry tape. A company flow is the same list with Verilator or a commercial simulator, then synthesis, STA, DRC, LVS, and a real GDS.
+
+More detail: The AND, the mux, the flip-flop, the UART shifter, and PicoSoC are the words those tools compile. Learn to say them plainly. The rest of the job is refusing to sign until the metal still says them.
 

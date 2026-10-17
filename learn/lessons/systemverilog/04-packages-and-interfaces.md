@@ -1,21 +1,7 @@
-# SystemVerilog 4 — Packages and interfaces
+# SystemVerilog 4 — One dictionary, one plug
 
-## Where
+A package is where the types live so every file imports the same enum. An interface is one plug for `cyc`, `we`, `addr`, and `data` so the widths cannot drift apart between blocks.
 
-A package is a shared dictionary (types, parameters). An interface is a bundle of wires plus a port you connect once.
+This lab has no packages and no interfaces. Open the Wishbone lab instead. Those port names are the bundle. A master writes. The GPIO slave holds the pins. Do not edit that RTL to add `interface`.
 
-## Why
-
-A Wishbone bus is `cyc`, `stb`, `we`, `addr`, and `data`. Repeating that list on every module is how a width gets out of date. An interface names the bundle one time. Wafer has no interfaces. The Wishbone lab already shows the same wires as plain ports.
-
-## The math
-
-Nothing new numerically. An interface does not add delay. It is still the same nets.
-
-## Try this
-
-Open the Wishbone lab (`soc`). Read `cyc`, `we`, `addr`, and `data` as the bundle an interface would have wrapped. Do not edit that module to add `interface`.
-
-## Not in Wafer
-
-`package`, `import`, `interface`, `modport`. Use Icarus or Verilator for those files.
+When you join a team, you will wrap that bundle. The hardware is the same hallway. Signoff still times the wires, not the keyword `interface`.

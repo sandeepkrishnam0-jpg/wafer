@@ -1,25 +1,16 @@
-# Verilog 7 — Flip-flops and reset
+# Verilog 7 — The notebook that writes on the clock
 
-## Where
+On a rising edge, if reset is 1, write 0. Otherwise write the next value. During the edge you still see the old number. That is `<=`.
 
-You are at the clock. This is the notebook that stores a bit.
+Blink is this counter on lights. Reset, then Step. `led` walks 00, 01, 02. After 256 clocks an 8-bit counter is 0 again, because 256 mod 256 is 0. Do not rewrite blink.
 
-## Why
+An enable belongs on the data, not on the clock:
 
-Without a reset, the notebook starts as X. X is not 0. A counter of X stays useless until something writes a known number.
+```verilog
+always @(posedge clk) begin
+  if (rst) q <= 1'b0;
+  else if (en) q <= d;
+end
+```
 
-## The math
-
-On each rising edge, if reset is 1, `q` becomes 0. Else `q` becomes `q + 1`. The value you read during the edge is still the old one. The new one shows up after the nonblocking update.
-
-After `n` clocks with reset released, an 8-bit counter holds `n mod 256`.
-
-## Try this
-
-The blink lab is exactly this counter. Reset, then Step. `led` walks 00, 01, 02… The source stays as it is.
-
-A blank copy with a different name is [examples/dff_en.v](../examples/dff_en.v) (a flip-flop with enable, not the blink counter).
-
-## Wafer
-
-Press Reset. It holds reset across a rising edge, then lets go. You do not write `always #10 clk = ~clk`.
+That is [examples/dff_en.v](../examples/dff_en.v). `clk & en` makes a skinny pulse. After routing, the pulse can vanish, and signoff fails. These labs teach a 20 ns clock. If the logic in front of the flop is slower than that, add another flop or slow the clock. Do not delete the reset to silence a warning.

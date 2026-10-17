@@ -1,26 +1,13 @@
-# SystemVerilog 1 — What it adds
+# SystemVerilog 1 — The words a SoC team actually types
 
-## Where
+Everything you just said in Verilog is still true. SystemVerilog adds words so the tools can tell a flop from a latch without guessing.
 
-SystemVerilog (IEEE 1800) is Verilog plus types, always-kinds, packages, interfaces, and assertions. Industry RTL is usually SystemVerilog. This lab speaks a Verilog-2001 subset.
-
-## Why
-
-The extra words remove ambiguity: `always_ff` cannot silently become a latch as easily as a sloppy `always`. They also do not parse in Wafer. Pasting them makes Elaborate fail. That is expected.
-
-## What to use where
-
-| You write | Run it in |
+| You write | Where it runs |
 |---|---|
-| `wire` / `reg` / `assign` / `always` | Wafer, Icarus, or Verilator |
+| `wire`, `reg`, `assign`, `always` | This lab, Icarus, or Verilator |
 | `logic`, `always_ff`, `always_comb` | Verilator or a recent Icarus |
-| `interface`, `package`, `assert` | Verilator (`--assert` for assertions) |
-| UVM classes | A SystemVerilog simulator, not Wafer |
+| `interface`, `package`, `assert` | Verilator, not this editor |
 
-## Try this
+If Elaborate fails on `logic`, that is the lesson working. Do not “fix” blink by rewriting it as SystemVerilog. Read the next pages, run `sv_dff.sv` outside, and keep blink as the Verilog you can see on the waves.
 
-Keep using the existing labs for simulation in the browser. Read the next SV lessons to see the same circuit written the way a company file would look. Do not replace `blink` or the ALU with SV.
-
-## Rule
-
-If a lesson’s header says “not Wafer”, do not paste it into the editor and expect a wave.
+Signoff tools consume either spelling. They care that the flop stayed a flop.

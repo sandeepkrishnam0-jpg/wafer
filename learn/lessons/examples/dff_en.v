@@ -1,5 +1,6 @@
-// Lesson sheet — flip-flop with enable. Blink is the free-running counter. Do not merge them.
-// I: clk, rst, en, d   O: q   REL: on posedge, reset→0 else if en then q<=d.
+// Notebook with an enable. On the rising clock: reset writes 0, else if en, store d.
+// Blink is the free-running counter. Do not merge these files.
+// Do not write clk & en. That pulse dies in routing and fails signoff.
 module dff_en (
   input clk,
   input rst,

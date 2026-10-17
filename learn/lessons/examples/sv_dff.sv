@@ -1,5 +1,5 @@
-// Lesson sheet — SystemVerilog. NOT for Wafer. Run with Verilator or Icarus.
-// Same contract as a reset flop: q <= 0 on reset, else q <= d, on posedge clk.
+// Company spelling of a reset flop. NOT for the Wafer editor.
+// Run with Verilator or Icarus. The same idea you can Step here is dff_en.v and blink.
 module dff_sv (
   input  logic clk,
   input  logic rst,

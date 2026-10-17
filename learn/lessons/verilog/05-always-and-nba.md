@@ -1,38 +1,27 @@
-# Verilog 5 — always, blocking, and nonblocking
+# Verilog 5 — Two ways to write, and only one belongs on a clock
 
-## Where
+Sit with the two equals signs.
 
-`always` is a process that wakes on a sensitivity list.
+`=` is blocking. The next line in this process sees the new value immediately.
 
-## Why
+`<=` is nonblocking. Every right-hand side is read from the old values. Then the left-hand sides update together. The last write to one name wins.
 
-Two kinds of write:
+Clocked state uses `<=` only.
 
-- `=` blocking: the new value is visible to the next line in this same process, immediately.
-- `<=` nonblocking: every right-hand side is sampled first. The left-hand sides update after the process pauses. Last write to a name wins.
-
-Clocked state must use `<=`. Combo `always @(*)` usually uses `=`.
-
-## The math
-
-On one rising edge, every flop sees the old values. That is why a shift register written with `<=` moves one stage per clock. Written with `=`, the new bit falls through every stage in one edge.
-
-## Bad and good
+This kills a jump, because both writes fire and the add is last:
 
 ```verilog
-// bad: the +1 always wins
 if (load) pc <= tgt;
 pc <= pc + 1;
+```
 
-// good
+This is the one you want:
+
+```verilog
 if (load) pc <= tgt;
 else pc <= pc + 1;
 ```
 
-## Try this
+Step blink. After reset, `led` is 00. One step, it is 01. The add saw the old value. PicoSoC’s `pc` is the same habit. Neither file was edited for this lesson.
 
-Step the blink lab. `led` changes only after the edge, not in the middle of the block. PicoSoC uses the same rule for `pc`.
-
-## Wafer
-
-The queue matches that shape: combo settles, posedge runs, NBA updates, combo settles again.
+A race that one simulator forgives will not match another simulator, and it will not match the netlist. Catch it here, before anyone draws metal.
