@@ -10,6 +10,7 @@ import {
 } from "./ast.ts";
 import { Logic } from "./logic.ts";
 import { parseVerilog } from "./parser.ts";
+import { lowerSystemVerilog } from "../sv/lower.ts";
 
 export type CompileError = { line: number; col: number; message: string };
 
@@ -109,7 +110,7 @@ function locOf(n: { loc?: Loc } | Loc | undefined): Loc {
 
 export function compileVerilog(src: string, top?: string): CompiledDesign {
   try {
-    const modules = parseVerilog(src);
+    const modules = parseVerilog(lowerSystemVerilog(src).source);
     const topName = pickTop(modules, top);
     const sim = Simulator.elaborate(modules, topName);
     return {
@@ -181,7 +182,7 @@ export class Simulator {
   }
 
   static fromSource(src: string, top?: string): Simulator {
-    const modules = parseVerilog(src);
+    const modules = parseVerilog(lowerSystemVerilog(src).source);
     const topName = pickTop(modules, top);
     return Simulator.elaborate(modules, topName);
   }

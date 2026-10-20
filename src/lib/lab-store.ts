@@ -4,6 +4,7 @@ import { EXAMPLES, exampleById, type Example } from "@/lib/soc/examples";
 import { tapeoutById, tapeoutToExample } from "@/lib/soc/tapeout";
 import { judgeProblem, loadProblem, markAttempt, readProgress, type JudgeResult, type LearnProblem, type ProgressEntry } from "@/lib/learn";
 import { problemToExample } from "@/lib/learn/as-example";
+import { markPath, pathById, pathExample, PATH, readPathProgress, runPath, type PathNote } from "@/lib/path/track";
 
 export type MobileTab = "code" | "die" | "waves" | "probe" | "list";
 export type Workspace = "lab" | "tapeout" | "book" | "learn" | "forge";
@@ -34,7 +35,10 @@ type LabState = {
   learnBusy: boolean;
   learnQuery: string;
   learnDiff: "All" | "Easy" | "Medium" | "Hard" | "Expert";
-  learnTrack: "levels" | "cmos";
+  learnTrack: "levels" | "cmos" | "path";
+  pathId: string;
+  pathResult: PathNote | null;
+  pathProgress: Record<string, "ac">;
   flowStage: FlowStage;
   setWorkspace: (w: Workspace) => void;
   loadExample: (id: string) => void;
@@ -45,6 +49,8 @@ type LabState = {
   setLearnQuery: (q: string) => void;
   setLearnDiff: (d: LabState["learnDiff"]) => void;
   setLearnTrack: (t: LabState["learnTrack"]) => void;
+  loadPath: (id: string) => void;
+  checkPath: () => void;
   resetLearnCode: () => void;
   setSource: (source: string) => void;
   compile: (opts?: { run?: boolean }) => void;
@@ -139,6 +145,9 @@ export const useLab = create<LabState>((set, get) => ({
   learnQuery: "",
   learnDiff: "All",
   learnTrack: "levels",
+  pathId: "path-and",
+  pathResult: null,
+  pathProgress: typeof window === "undefined" ? {} : readPathProgress(),
   flowStage: "sim",
 
   setWorkspace: (workspace) => {
@@ -146,7 +155,7 @@ export const useLab = create<LabState>((set, get) => ({
     if (workspace === "tapeout" && get().example.chapter !== "tapeout") {
       get().loadTapeout("P100");
       set({ mobileTab: "list" });
-    } else if (workspace === "lab" && get().example.chapter === "tapeout") {
+    } else if (workspace === "lab" && (get().example.chapter === "tapeout" || get().example.id.startsWith("path-"))) {
       get().loadExample("picocore");
     } else if (workspace === "tapeout") {
       set({ mobileTab: "list" });
@@ -231,6 +240,12 @@ export const useLab = create<LabState>((set, get) => ({
   },
 
   setLearnShowSolution: (learnShowSolution) => {
+    if (get().learnTrack === "path") {
+      const stop = pathById(get().pathId);
+      if (learnShowSolution) set({ source: stop.answer, dirty: true, learnShowSolution });
+      else set({ learnShowSolution });
+      return;
+    }
     const p = get().learnProblem;
     if (learnShowSolution && p) set({ source: p.golden, dirty: true, learnShowSolution });
     else set({ learnShowSolution });
@@ -241,11 +256,44 @@ export const useLab = create<LabState>((set, get) => ({
   setLearnTrack: (learnTrack) => {
     set({ learnTrack });
     const id = get().learnId;
+    if (learnTrack === "path") get().loadPath(get().pathId || PATH[0]!.id);
     if (learnTrack === "cmos" && !id.startsWith("C")) void get().loadLearn("C01-001");
     if (learnTrack === "levels" && id.startsWith("C")) void get().loadLearn("L01-001");
   },
 
+  loadPath: (id) => {
+    const stop = pathById(id);
+    const example = pathExample(stop);
+    const booted = bootExample(example, stop.starter);
+    set({
+      learnTrack: "path",
+      pathId: stop.id,
+      pathResult: null,
+      learnProblem: null,
+      learnResult: null,
+      learnShowSolution: false,
+      source: stop.starter,
+      example,
+      exampleId: stop.id,
+      dirty: false,
+      ...booted,
+    });
+  },
+
+  checkPath: () => {
+    const stop = pathById(get().pathId);
+    const pathResult = runPath(stop, get().source);
+    const pathProgress = markPath(stop.id, pathResult.ok, get().pathProgress);
+    set({ pathResult, pathProgress });
+    get().compile({ run: true });
+  },
+
   resetLearnCode: () => {
+    if (get().learnTrack === "path") {
+      const stop = pathById(get().pathId);
+      set({ source: stop.starter, dirty: true, pathResult: null, learnShowSolution: false });
+      return;
+    }
     const p = get().learnProblem;
     if (!p) return;
     set({ source: p.stub, dirty: true, learnResult: null, learnShowSolution: false });

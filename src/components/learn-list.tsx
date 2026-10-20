@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import { CMOS_META, LEARN_META } from "@/lib/learn";
+import { PATH } from "@/lib/path/track";
 import { useLab } from "@/lib/lab-store";
 import { cn } from "@/lib/utils";
 
@@ -20,8 +21,12 @@ export function LearnList({ onPick }: { onPick?: () => void }) {
   const progress = useLab((s) => s.learnProgress);
   const track = useLab((s) => s.learnTrack);
   const setTrack = useLab((s) => s.setLearnTrack);
+  const pathId = useLab((s) => s.pathId);
+  const loadPath = useLab((s) => s.loadPath);
+  const pathProgress = useLab((s) => s.pathProgress);
   const pool = track === "cmos" ? CMOS_META : LEARN_META;
-  const solved = pool.filter((p) => progress[p.id]?.status === "ac").length;
+  const solved = track === "path" ? Object.keys(pathProgress).length : pool.filter((p) => progress[p.id]?.status === "ac").length;
+  const total = track === "path" ? PATH.length : pool.length;
 
   const rows = pool.filter((p) => {
     if (diff !== "All" && p.diff !== diff) return false;
@@ -39,14 +44,15 @@ export function LearnList({ onPick }: { onPick?: () => void }) {
     <div className="flex h-full min-h-0 flex-col bg-surface">
       <div className="shrink-0 border-b border-border px-3 py-2">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="font-mono text-2xs tracking-wide text-muted uppercase">Problems</span>
+          <span className="font-mono text-2xs tracking-wide text-muted uppercase">{track === "path" ? "Path" : "Problems"}</span>
           <span className="font-mono text-2xs tabular-nums text-phosphor">
-            {solved}/{pool.length}
+            {solved}/{total}
           </span>
         </div>
         <div className="mt-2 flex gap-1">
           {(
             [
+              ["path", "Path"],
               ["levels", "Levels"],
               ["cmos", "CMOS 4e"],
             ] as const
@@ -64,6 +70,8 @@ export function LearnList({ onPick }: { onPick?: () => void }) {
             </button>
           ))}
         </div>
+        {track !== "path" && (
+          <>
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -85,9 +93,45 @@ export function LearnList({ onPick }: { onPick?: () => void }) {
             </button>
           ))}
         </div>
+          </>
+        )}
+        {track === "path" && (
+          <p className="mt-2 text-xs leading-relaxed text-muted">
+            Twelve stops. Verilog first, then the SystemVerilog words this queue can run. Check reads the wave.
+          </p>
+        )}
       </div>
       <ul className="min-h-0 flex-1 overflow-auto scrollbar-thin">
-        {rows.map((p) => {
+        {track === "path"
+          ? PATH.map((p, index) => {
+              const ac = pathProgress[p.id] === "ac";
+              const on = p.id === pathId;
+              const stage = index === 0 || PATH[index - 1]!.stage !== p.stage;
+              return (
+                <li key={p.id}>
+                  {stage && (
+                    <div className="px-3 pt-3 pb-1 font-mono text-2xs tracking-wide text-faint uppercase">{p.stage}</div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      loadPath(p.id);
+                      onPick?.();
+                    }}
+                    className={cn("flex w-full items-start gap-2 px-3 py-2.5 text-left", on ? "bg-elevated" : "hover:bg-elevated/60")}
+                  >
+                    <span className={cn("mt-0.5 size-4 shrink-0", ac ? "text-phosphor" : "text-faint")}>
+                      {ac ? <Check className="size-4" /> : <span className="block size-1.5 translate-x-1.5 translate-y-1.5 rounded-full bg-line" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="font-mono text-2xs text-muted">{index + 1}</span>
+                      <span className="block truncate text-xs text-fg">{p.title}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })
+          : rows.map((p) => {
           const ac = progress[p.id]?.status === "ac";
           const on = p.id === learnId;
           return (
