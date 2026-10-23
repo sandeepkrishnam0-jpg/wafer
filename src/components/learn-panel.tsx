@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { sampleIo } from "@/lib/learn";
 import { plainTeach } from "@/lib/learn/plain";
 import { pathById, pathLowerNotes } from "@/lib/path/track";
+import { deskById } from "@/lib/desk/track";
 import { useLab } from "@/lib/lab-store";
 import { cn } from "@/lib/utils";
 
@@ -17,14 +18,15 @@ const DIFF_CLASS: Record<string, string> = {
 export function LearnStatement() {
   const track = useLab((s) => s.learnTrack);
   const pathId = useLab((s) => s.pathId);
+  const deskId = useLab((s) => s.deskId);
   const source = useLab((s) => s.source);
   const p = useLab((s) => s.learnProblem);
   const busy = useLab((s) => s.learnBusy);
   const samples = useMemo(() => (p ? sampleIo(p) : []), [p]);
   const teach = useMemo(() => (p ? plainTeach(p) : null), [p]);
-  if (track === "path") {
-    const stop = pathById(pathId);
-    const notes = pathLowerNotes(source);
+  if (track === "path" || track === "desk") {
+    const stop = track === "desk" ? deskById(deskId) : pathById(pathId);
+    const notes = track === "path" ? pathLowerNotes(source) : [];
     return (
       <div className="h-full overflow-auto p-4 scrollbar-thin">
         <p className="font-mono text-2xs tracking-wide text-muted uppercase">{stop.stage}</p>
@@ -40,7 +42,9 @@ export function LearnStatement() {
           </ul>
         )}
         <p className="mt-4 text-xs leading-relaxed text-muted">
-          Elaborate and Step show the wave. Check tells you if the contract holds. Levels is the drill after this climb. Forge is the factory after the last stop.
+          {track === "desk"
+            ? "Check drives the pins and reads the wave. Path is the climb before this. Levels is the long drill. Forge is the factory story, not a timer."
+            : "Elaborate and Step show the wave. Check tells you if the contract holds. Levels is the drill after this climb. Forge is the factory after the last stop."}
         </p>
       </div>
     );
@@ -118,7 +122,9 @@ function fmt(obj: Record<string, string | number>): string {
 export function LearnResults() {
   const track = useLab((s) => s.learnTrack);
   const pathResult = useLab((s) => s.pathResult);
+  const deskResult = useLab((s) => s.deskResult);
   const checkPath = useLab((s) => s.checkPath);
+  const checkDesk = useLab((s) => s.checkDesk);
   const result = useLab((s) => s.learnResult);
   const submit = useLab((s) => s.submitLearn);
   const reset = useLab((s) => s.resetLearnCode);
@@ -126,11 +132,13 @@ export function LearnResults() {
   const setShow = useLab((s) => s.setLearnShowSolution);
   const p = useLab((s) => s.learnProblem);
 
-  if (track === "path") {
+  if (track === "path" || track === "desk") {
+    const note = track === "desk" ? deskResult : pathResult;
+    const check = track === "desk" ? checkDesk : checkPath;
     return (
       <div className="flex h-full min-h-0 flex-col">
         <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border px-2 py-2">
-          <Button variant="phosphor" size="sm" onClick={checkPath} className="min-h-10 md:min-h-8">
+          <Button variant="phosphor" size="sm" onClick={check} className="min-h-10 md:min-h-8">
             <Check className="size-3.5" />
             Check
           </Button>
@@ -144,8 +152,8 @@ export function LearnResults() {
           </Button>
         </div>
         <div className="min-h-0 flex-1 overflow-auto p-3 scrollbar-thin">
-          {!pathResult && <p className="text-xs leading-relaxed text-muted">Check drives the ports and reads the wave. A red note tells you the number that was wrong.</p>}
-          {pathResult && <p className={cn("text-xs leading-relaxed", pathResult.ok ? "text-phosphor" : "text-danger")}>{pathResult.note}</p>}
+          {!note && <p className="text-xs leading-relaxed text-muted">Check drives the ports and reads the wave. A red note tells you the number that was wrong.</p>}
+          {note && <p className={cn("text-xs leading-relaxed", note.ok ? "text-phosphor" : "text-danger")}>{note.note}</p>}
         </div>
       </div>
     );

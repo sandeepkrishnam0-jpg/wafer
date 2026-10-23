@@ -5,6 +5,7 @@ import { tapeoutById, tapeoutToExample } from "@/lib/soc/tapeout";
 import { judgeProblem, loadProblem, markAttempt, readProgress, type JudgeResult, type LearnProblem, type ProgressEntry } from "@/lib/learn";
 import { problemToExample } from "@/lib/learn/as-example";
 import { markPath, pathById, pathExample, PATH, readPathProgress, runPath, type PathNote } from "@/lib/path/track";
+import { deskById, deskExample, DESK, markDesk, readDeskProgress, runDesk } from "@/lib/desk/track";
 
 export type MobileTab = "code" | "die" | "waves" | "probe" | "list";
 export type Workspace = "lab" | "tapeout" | "book" | "learn" | "forge";
@@ -35,10 +36,13 @@ type LabState = {
   learnBusy: boolean;
   learnQuery: string;
   learnDiff: "All" | "Easy" | "Medium" | "Hard" | "Expert";
-  learnTrack: "levels" | "cmos" | "path";
+  learnTrack: "levels" | "cmos" | "path" | "desk";
   pathId: string;
   pathResult: PathNote | null;
   pathProgress: Record<string, "ac">;
+  deskId: string;
+  deskResult: PathNote | null;
+  deskProgress: Record<string, "ac">;
   flowStage: FlowStage;
   setWorkspace: (w: Workspace) => void;
   loadExample: (id: string) => void;
@@ -51,6 +55,8 @@ type LabState = {
   setLearnTrack: (t: LabState["learnTrack"]) => void;
   loadPath: (id: string) => void;
   checkPath: () => void;
+  loadDesk: (id: string) => void;
+  checkDesk: () => void;
   resetLearnCode: () => void;
   setSource: (source: string) => void;
   compile: (opts?: { run?: boolean }) => void;
@@ -148,6 +154,9 @@ export const useLab = create<LabState>((set, get) => ({
   pathId: "path-and",
   pathResult: null,
   pathProgress: typeof window === "undefined" ? {} : readPathProgress(),
+  deskId: "desk-fifo",
+  deskResult: null,
+  deskProgress: typeof window === "undefined" ? {} : readDeskProgress(),
   flowStage: "sim",
 
   setWorkspace: (workspace) => {
@@ -155,13 +164,14 @@ export const useLab = create<LabState>((set, get) => ({
     if (workspace === "tapeout" && get().example.chapter !== "tapeout") {
       get().loadTapeout("P100");
       set({ mobileTab: "list" });
-    } else if (workspace === "lab" && (get().example.chapter === "tapeout" || get().example.id.startsWith("path-"))) {
+    } else if (workspace === "lab" && (get().example.chapter === "tapeout" || get().example.id.startsWith("path-") || get().example.id.startsWith("desk-"))) {
       get().loadExample("picocore");
     } else if (workspace === "tapeout") {
       set({ mobileTab: "list" });
     } else if (workspace === "learn") {
       set({ mobileTab: "list" });
-      if (!get().learnProblem) void get().loadLearn(get().learnId || "L01-001");
+      const track = get().learnTrack;
+      if (track !== "path" && track !== "desk" && !get().learnProblem) void get().loadLearn(get().learnId || "L01-001");
     }
   },
 
@@ -246,6 +256,12 @@ export const useLab = create<LabState>((set, get) => ({
       else set({ learnShowSolution });
       return;
     }
+    if (get().learnTrack === "desk") {
+      const stop = deskById(get().deskId);
+      if (learnShowSolution) set({ source: stop.answer, dirty: true, learnShowSolution });
+      else set({ learnShowSolution });
+      return;
+    }
     const p = get().learnProblem;
     if (learnShowSolution && p) set({ source: p.golden, dirty: true, learnShowSolution });
     else set({ learnShowSolution });
@@ -257,8 +273,12 @@ export const useLab = create<LabState>((set, get) => ({
     set({ learnTrack });
     const id = get().learnId;
     if (learnTrack === "path") get().loadPath(get().pathId || PATH[0]!.id);
+    if (learnTrack === "desk") get().loadDesk(get().deskId || DESK[0]!.id);
     if (learnTrack === "cmos" && !id.startsWith("C")) void get().loadLearn("C01-001");
-    if (learnTrack === "levels" && id.startsWith("C")) void get().loadLearn("L01-001");
+    if (learnTrack === "levels") {
+      const p = get().learnProblem;
+      if (!p || !p.id.startsWith("L")) void get().loadLearn(id.startsWith("L") ? id : "L01-001");
+    }
   },
 
   loadPath: (id) => {
@@ -288,10 +308,42 @@ export const useLab = create<LabState>((set, get) => ({
     get().compile({ run: true });
   },
 
+  loadDesk: (id) => {
+    const stop = deskById(id);
+    const example = deskExample(stop);
+    const booted = bootExample(example, stop.starter);
+    set({
+      learnTrack: "desk",
+      deskId: stop.id,
+      deskResult: null,
+      learnProblem: null,
+      learnResult: null,
+      learnShowSolution: false,
+      source: stop.starter,
+      example,
+      exampleId: stop.id,
+      dirty: false,
+      ...booted,
+    });
+  },
+
+  checkDesk: () => {
+    const stop = deskById(get().deskId);
+    const deskResult = runDesk(stop, get().source);
+    const deskProgress = markDesk(stop.id, deskResult.ok, get().deskProgress);
+    set({ deskResult, deskProgress });
+    get().compile({ run: true });
+  },
+
   resetLearnCode: () => {
     if (get().learnTrack === "path") {
       const stop = pathById(get().pathId);
       set({ source: stop.starter, dirty: true, pathResult: null, learnShowSolution: false });
+      return;
+    }
+    if (get().learnTrack === "desk") {
+      const stop = deskById(get().deskId);
+      set({ source: stop.starter, dirty: true, deskResult: null, learnShowSolution: false });
       return;
     }
     const p = get().learnProblem;

@@ -32,6 +32,7 @@ import { Waveform } from "@/components/waveform";
 import { articlesForProject } from "@/lib/handbook";
 import { CMOS_COUNT, LEARN_COUNT } from "@/lib/learn";
 import { PATH } from "@/lib/path/track";
+import { DESK } from "@/lib/desk/track";
 import { EXAMPLES, useLab, type MobileTab, type Workspace } from "@/lib/lab-store";
 import { TAPEOUT } from "@/lib/soc/tapeout";
 import { cn } from "@/lib/utils";
@@ -89,14 +90,20 @@ export function LabShell() {
   const learnTrack = useLab((s) => s.learnTrack);
   const pathId = useLab((s) => s.pathId);
   const pathProgress = useLab((s) => s.pathProgress);
+  const deskId = useLab((s) => s.deskId);
+  const deskProgress = useLab((s) => s.deskProgress);
   const checkPath = useLab((s) => s.checkPath);
+  const checkDesk = useLab((s) => s.checkDesk);
   const submitLearn = useLab((s) => s.submitLearn);
   const related = articlesForProject(example.id);
-  const poolIds = learnTrack === "cmos" ? CMOS_COUNT : learnTrack === "path" ? PATH.length : LEARN_COUNT;
+  const poolIds =
+    learnTrack === "cmos" ? CMOS_COUNT : learnTrack === "path" ? PATH.length : learnTrack === "desk" ? DESK.length : LEARN_COUNT;
   const solved =
     learnTrack === "path"
       ? Object.keys(pathProgress).length
-      : Object.entries(learnProgress).filter(([id, e]) => e.status === "ac" && (learnTrack === "cmos" ? id.startsWith("C") : id.startsWith("L"))).length;
+      : learnTrack === "desk"
+        ? Object.keys(deskProgress).length
+        : Object.entries(learnProgress).filter(([id, e]) => e.status === "ac" && (learnTrack === "cmos" ? id.startsWith("C") : id.startsWith("L"))).length;
 
   const labName = EXAMPLES.find((e) => e.id === exampleId)?.name;
   const tapeTitle = TAPEOUT.find((p) => p.id === exampleId)?.title;
@@ -112,8 +119,11 @@ export function LabShell() {
       }
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
         e.preventDefault();
-        if (workspace === "learn") submitLearn();
-        else compile();
+        if (workspace === "learn") {
+          if (learnTrack === "path") checkPath();
+          else if (learnTrack === "desk") checkDesk();
+          else submitLearn();
+        } else compile();
         return;
       }
       if (inField) return;
@@ -132,7 +142,7 @@ export function LabShell() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [compile, step, run, stop, running, setHelpOpen, setPickerOpen, workspace, submitLearn]);
+  }, [compile, step, run, stop, running, setHelpOpen, setPickerOpen, workspace, submitLearn, learnTrack, checkPath, checkDesk]);
 
   return (
     <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-bg text-fg">
@@ -181,7 +191,7 @@ export function LabShell() {
         )}
         {workspace === "learn" && (
           <span className="hidden min-w-0 truncate font-mono text-xs text-muted sm:inline">
-            {learnTrack === "path" ? pathId : learnId} · {solved}/{poolIds} accepted
+            {learnTrack === "path" ? pathId : learnTrack === "desk" ? deskId : learnId} · {solved}/{poolIds} accepted
           </span>
         )}
 
@@ -200,13 +210,13 @@ export function LabShell() {
             <Button variant="primary" size="sm" onClick={() => compile()} className="min-h-10 md:min-h-8">
               Elaborate
             </Button>
-            {workspace === "learn" && learnTrack !== "path" && (
+            {workspace === "learn" && learnTrack !== "path" && learnTrack !== "desk" && (
               <Button variant="phosphor" size="sm" onClick={submitLearn} className="min-h-10 md:min-h-8">
                 Submit
               </Button>
             )}
-            {workspace === "learn" && learnTrack === "path" && (
-              <Button variant="phosphor" size="sm" onClick={checkPath} className="min-h-10 md:min-h-8">
+            {workspace === "learn" && (learnTrack === "path" || learnTrack === "desk") && (
+              <Button variant="phosphor" size="sm" onClick={learnTrack === "desk" ? checkDesk : checkPath} className="min-h-10 md:min-h-8">
                 Check
               </Button>
             )}

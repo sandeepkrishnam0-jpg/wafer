@@ -22,7 +22,7 @@ Edit the RTL, **Elaborate**, then **Step** / **Run**. Click a net on the die to 
 
 ## Supported subset
 
-`module`, ANSI ports, `wire` / `reg` / `integer`, memories, `assign`, `always @(*)` and `posedge`, `initial`, `if`/`else`, `case`, `for`, blocking and NBA, concat, part-select, `$display` / `$finish`. Learn → **Path** also accepts a teaching SystemVerilog slice: `logic`, `always_ff`, `always_comb`, and a one-line `enum`. Those words are lowered onto this same queue. `interface`, `package`, and `assert` are explained and refused.
+`module`, ANSI ports, `wire` / `reg` / `integer`, memories, `assign`, `always @(*)` and `posedge`, `initial`, `if`/`else`, `case`, `for`, blocking and NBA, concat, part-select, `$display` / `$finish`. Learn → **Path** also accepts a teaching SystemVerilog slice: `logic`, `always_ff`, `always_comb`, and a one-line `enum`. Those words are lowered onto this same queue. `interface`, `package`, and `assert` are explained and refused. Learn → **Desk** grades a FIFO, a round-robin arbiter, a valid/ready slice, a two-flop synchronizer, a Gray counter, a beat check, a registered sum, a clock enable, a register file, a direct-mapped cache, and a two-stage pipe. Same queue. Not UVM, not PrimeTime, not a foundry file.
 
 ## Install locally
 
