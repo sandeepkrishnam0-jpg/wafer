@@ -1,0 +1,686 @@
+import type { Expr, Module, Stmt } from "../verilog/ast.ts";
+import { VerilogError } from "../verilog/ast.ts";
+import { parseVerilog } from "../verilog/parser.ts";
+import { lowerSystemVerilog } from "../sv/lower.ts";
+
+/** Educational RTL-to-GDS. Not Yosys, OpenROAD, or a foundry PDK. */
+
+export type GateKind = "INV" | "AND2" | "OR2" | "XOR2" | "MUX2" | "DFF" | "BUF";
+
+export type PdGate = {
+  id: string;
+  kind: GateKind;
+  a: string;
+  b: string;
+  c: string;
+  y: string;
+  col: number;
+  row: number;
+};
+
+export type PdRoute = { net: string; points: { x: number; y: number }[]; ok: boolean };
+
+export type SlackRow = { pin: string; arrival: number; required: number; slack: number; hold: number };
+
+export type Poly = { layer: number; x: number; y: number; w: number; h: number };
+
+export type Physical = {
+  ok: boolean;
+  note: string;
+  top: string;
+  gates: PdGate[];
+  unmapped: string[];
+  routes: PdRoute[];
+  slacks: SlackRow[];
+  wns: number;
+  holdWns: number;
+  period: number;
+  gridW: number;
+  gridH: number;
+  netlist: string;
+  defPlaced: string;
+  defRouted: string;
+  timing: string;
+  gds: Uint8Array;
+  polys: Poly[];
+};
+
+export const ADDER_RTL = `module adder4(input [3:0] a, input [3:0] b, output [3:0] y);
+  assign y = a + b;
+endmodule
+`;
+
+const PERIOD = 20;
+const IN_DELAY = 2;
+const OUT_DELAY = 2;
+const SETUP = 1;
+const HOLD = 0.2;
+const BUDGET = 32;
+const DELAY: Record<GateKind, number> = { INV: 1, BUF: 1, AND2: 2, OR2: 2, XOR2: 2.5, MUX2: 3, DFF: 2 };
+
+function empty(note: string, top = "dut"): Physical {
+  const gds = writeGds(top, []);
+  return {
+    ok: false,
+    note,
+    top,
+    gates: [],
+    unmapped: [],
+    routes: [],
+    slacks: [],
+    wns: 0,
+    holdWns: 0,
+    period: PERIOD,
+    gridW: 0,
+    gridH: 0,
+    netlist: "",
+    defPlaced: "",
+    defRouted: "",
+    timing: note,
+    gds,
+    polys: [],
+  };
+}
+
+function widthOf(msb: Expr | undefined, lsb: Expr | undefined): number {
+  if (!msb || !lsb || msb.kind !== "num" || lsb.kind !== "num") return 1;
+  return Math.abs(Number(msb.value - lsb.value)) + 1;
+}
+
+function constBit(name: string): boolean {
+  return name === "1'b0" || name === "1'b1";
+}
+
+class Map {
+  gates: PdGate[] = [];
+  unmapped: string[] = [];
+  widths = new globalThis.Map<string, number>();
+  stopped = false;
+
+  width(name: string): number {
+    return this.widths.get(name) ?? 1;
+  }
+
+  gate(kind: GateKind, a: string, b = "", c = ""): string | null {
+    if (this.gates.length >= BUDGET) {
+      this.stopped = true;
+      return null;
+    }
+    const y = `n${this.gates.length}`;
+    this.gates.push({ id: `g${this.gates.length}`, kind, a, b, c, y, col: 0, row: 0 });
+    return y;
+  }
+
+  bitsOfId(name: string, w: number): string[] {
+    if (w <= 1) return [name];
+    return Array.from({ length: w }, (_, i) => `${name}[${i}]`);
+  }
+
+  numBits(value: bigint, w: number): string[] {
+    return Array.from({ length: w }, (_, i) => ((value >> BigInt(i)) & 1n) === 1n ? "1'b1" : "1'b0");
+  }
+
+  one(e: Expr): string | null {
+    const bits = this.bits(e, 1);
+    return bits ? bits[0]! : null;
+  }
+
+  bits(e: Expr, w: number): string[] | null {
+    if (this.stopped) return null;
+    if (e.kind === "id") return this.bitsOfId(e.name, Math.max(w, 1));
+    if (e.kind === "num") return this.numBits(e.value, w);
+    if (e.kind === "unary" && (e.op === "~" || e.op === "!")) {
+      const inner = this.bits(e.expr, e.op === "!" ? 1 : w);
+      if (!inner) return null;
+      const out: string[] = [];
+      for (const bit of inner) {
+        const y = bit === "1'b0" ? "1'b1" : bit === "1'b1" ? "1'b0" : this.gate("INV", bit);
+        if (!y) return null;
+        out.push(y);
+      }
+      return out;
+    }
+    if (e.kind === "bin" && (e.op === "&" || e.op === "&&" || e.op === "|" || e.op === "||" || e.op === "^")) {
+      const kind: GateKind = e.op === "&" || e.op === "&&" ? "AND2" : e.op === "^" ? "XOR2" : "OR2";
+      const ww = e.op === "&&" || e.op === "||" ? 1 : w;
+      const l = this.bits(e.left, ww);
+      const r = this.bits(e.right, ww);
+      if (!l || !r) return null;
+      const out: string[] = [];
+      for (let i = 0; i < ww; i++) {
+        const y = this.gate(kind, l[i] ?? "1'b0", r[i] ?? "1'b0");
+        if (!y) return null;
+        out.push(y);
+      }
+      return out;
+    }
+    if (e.kind === "bin" && e.op === "+") {
+      const l = this.bits(e.left, w);
+      const r = this.bits(e.right, w);
+      if (!l || !r) return null;
+      const sums: string[] = [];
+      let cin = "1'b0";
+      for (let i = 0; i < w; i++) {
+        const axb = this.gate("XOR2", l[i]!, r[i]!);
+        if (!axb) return null;
+        const sum = cin === "1'b0" ? axb : this.gate("XOR2", axb, cin);
+        if (!sum) return null;
+        const ab = this.gate("AND2", l[i]!, r[i]!);
+        if (!ab) return null;
+        let cout = ab;
+        if (cin !== "1'b0") {
+          const ac = this.gate("AND2", axb, cin);
+          if (!ac) return null;
+          const or = this.gate("OR2", ab, ac);
+          if (!or) return null;
+          cout = or;
+        }
+        sums.push(sum);
+        cin = cout;
+      }
+      return sums;
+    }
+    if (e.kind === "ternary") {
+      const s = this.one(e.cond);
+      const a = this.bits(e.a, w);
+      const b = this.bits(e.b, w);
+      if (!s || !a || !b) return null;
+      const out: string[] = [];
+      for (let i = 0; i < w; i++) {
+        const y = this.gate("MUX2", a[i]!, b[i]!, s);
+        if (!y) return null;
+        out.push(y);
+      }
+      return out;
+    }
+    return null;
+  }
+
+  drive(name: string, expr: Expr, line: number) {
+    const w = Math.min(this.width(name), 4);
+    const bits = this.bits(expr, w);
+    if (!bits) {
+      this.unmapped.push(`line ${line}: ${name} did not lower (memories, case, and wide arithmetic stay in RTL)`);
+      return;
+    }
+    const ports = this.bitsOfId(name, w);
+    for (let i = 0; i < ports.length; i++) {
+      const src = bits[i];
+      if (!src || src === ports[i]) continue;
+      if (constBit(src)) {
+        const y = this.gate("BUF", src);
+        if (!y) return;
+        this.gates[this.gates.length - 1]!.y = ports[i]!;
+        continue;
+      }
+      this.gates.forEach((g) => {
+        if (g.y === src) g.y = ports[i]!;
+      });
+    }
+  }
+}
+
+function assignOf(stmt: Stmt): { name: string; rhs: Expr } | null {
+  if ((stmt.kind === "nba" || stmt.kind === "blocking") && stmt.lhs.kind === "id") {
+    return { name: stmt.lhs.name, rhs: stmt.rhs };
+  }
+  if (stmt.kind === "block" && stmt.stmts.length === 1) return assignOf(stmt.stmts[0]!);
+  return null;
+}
+
+function wrapFlops(sink: Map, before: number, port: string, clk: string) {
+  const end = sink.gates.length;
+  for (let i = before; i < end; i++) {
+    const g = sink.gates[i]!;
+    if (g.y !== port && !g.y.startsWith(`${port}[`)) continue;
+    const q = g.y;
+    const d = `${q}__d`;
+    g.y = d;
+    const flop = sink.gate("DFF", d, "", clk);
+    if (flop) sink.gates[sink.gates.length - 1]!.y = q;
+  }
+}
+
+function mapModule(mod: Module, sink: Map) {
+  for (const p of mod.ports) {
+    for (const n of p.names) sink.widths.set(n.name, p.packed ? widthOf(p.packed.msb, p.packed.lsb) : 1);
+  }
+  for (const item of mod.items) {
+    if (item.kind === "netDecl") {
+      for (const n of item.names) sink.widths.set(n.name, item.packed ? widthOf(item.packed.msb, item.packed.lsb) : 1);
+    }
+  }
+  for (const item of mod.items) {
+    if (item.kind === "assign" && item.lhs.kind === "id") sink.drive(item.lhs.name, item.rhs, item.loc.line);
+    else if (item.kind === "assign") sink.unmapped.push(`line ${item.loc.line}: only a plain name can be driven`);
+    else if (item.kind === "always") {
+      const edge = item.sens.find((s) => s.kind === "posedge" || s.kind === "negedge");
+      const clk = edge && edge.expr.kind === "id" ? edge.expr.name : "";
+      if (edge && clk) {
+        const plain = assignOf(item.body);
+        if (plain) {
+          const before = sink.gates.length;
+          sink.drive(plain.name, plain.rhs, item.loc.line);
+          wrapFlops(sink, before, plain.name, clk);
+          continue;
+        }
+        if (item.body.kind === "if" && item.body.else) {
+          const t = assignOf(item.body.then);
+          const e = assignOf(item.body.else);
+          if (t && e && t.name === e.name && item.body.cond.kind === "id") {
+            const rhs: Expr = {
+              kind: "ternary",
+              cond: item.body.cond,
+              a: e.rhs,
+              b: t.rhs,
+              loc: item.loc,
+            };
+            const before = sink.gates.length;
+            sink.drive(t.name, rhs, item.loc.line);
+            wrapFlops(sink, before, t.name, clk);
+            continue;
+          }
+        }
+        sink.unmapped.push(`line ${item.loc.line}: clocked always is richer than a flip-flop plus a cloud`);
+      } else {
+        const plain = assignOf(item.body);
+        if (plain) sink.drive(plain.name, plain.rhs, item.loc.line);
+        else sink.unmapped.push(`line ${item.loc.line}: combinational always needs one assign`);
+      }
+    } else if (item.kind === "instance") {
+      sink.unmapped.push(`line ${item.loc.line}: instance ${item.instName} stays a black box`);
+    }
+  }
+}
+
+function place(gates: PdGate[]) {
+  const level = new globalThis.Map<string, number>();
+  const byOut = new globalThis.Map(gates.map((g) => [g.y, g]));
+  const rank = (net: string): number => {
+    if (!net || constBit(net)) return 0;
+    const cached = level.get(net);
+    if (cached !== undefined) return cached;
+    const g = byOut.get(net);
+    if (!g) return 0;
+    level.set(net, 0);
+    const r = 1 + Math.max(rank(g.a), rank(g.b), g.kind === "MUX2" ? rank(g.c) : 0);
+    level.set(net, r);
+    return r;
+  };
+  for (const g of gates) rank(g.y);
+  const rows = new globalThis.Map<number, PdGate[]>();
+  for (const g of gates) {
+    const row = level.get(g.y) ?? 1;
+    const list = rows.get(row) ?? [];
+    list.push(g);
+    rows.set(row, list);
+  }
+  const levels = [...rows.keys()].sort((a, b) => a - b);
+  let cursor = 0;
+  for (const levelNo of levels) {
+    const list = rows.get(levelNo)!;
+    list.forEach((g, i) => {
+      g.col = i % 6;
+      g.row = cursor + Math.floor(i / 6);
+    });
+    cursor += Math.ceil(list.length / 6);
+  }
+}
+
+type Pin = { x: number; y: number };
+
+function routeAll(gates: PdGate[], inputs: string[]): { routes: PdRoute[]; gridW: number; gridH: number; at: globalThis.Map<string, Pin> } {
+  let maxC = 1;
+  let maxR = 1;
+  for (const g of gates) {
+    maxC = Math.max(maxC, g.col + 1);
+    maxR = Math.max(maxR, g.row + 1);
+  }
+  const gridW = Math.min(40, maxC * 3 + 4);
+  const gridH = Math.min(40, Math.max(maxR, inputs.length) * 3 + 4);
+  const at = new globalThis.Map<string, Pin>();
+  inputs.forEach((name, i) => at.set(name, { x: 0, y: Math.min(gridH - 1, 1 + i * 3) }));
+  for (const g of gates) {
+    const x = Math.min(gridW - 2, 2 + g.col * 3);
+    const y = Math.min(gridH - 2, 2 + g.row * 3);
+    at.set(g.y, { x, y });
+    g.col = x;
+    g.row = y;
+  }
+  const blocked = new Uint8Array(gridW * gridH);
+  const owner = new Int16Array(gridW * gridH);
+  for (const g of gates) blocked[g.row * gridW + g.col] = 1;
+  const routes: PdRoute[] = [];
+  let netId = 1;
+  const sinks = new globalThis.Map<string, Pin[]>();
+  const addSink = (net: string, pin: Pin) => {
+    if (!net || constBit(net) || net === "clk") return;
+    const list = sinks.get(net) ?? [];
+    list.push(pin);
+    sinks.set(net, list);
+  };
+  for (const g of gates) {
+    const here = at.get(g.y)!;
+    addSink(g.a, here);
+    addSink(g.b, here);
+    if (g.kind === "MUX2") addSink(g.c, here);
+  }
+  for (const [net, pins] of sinks) {
+    const src = at.get(net);
+    if (!src) {
+      routes.push({ net, points: [], ok: false });
+      continue;
+    }
+    for (const dst of pins) {
+      const path = lee(gridW, gridH, blocked, owner, src, dst, netId);
+      routes.push({ net, points: path ?? [], ok: !!path });
+      netId++;
+    }
+  }
+  return { routes, gridW, gridH, at };
+}
+
+function lee(
+  w: number,
+  h: number,
+  blocked: Uint8Array,
+  owner: Int16Array,
+  src: Pin,
+  dst: Pin,
+  netId: number,
+): Pin[] | null {
+  const size = w * h;
+  const prev = new Int32Array(size).fill(-1);
+  const seen = new Uint8Array(size);
+  const qx = new Int16Array(size);
+  const qy = new Int16Array(size);
+  let head = 0;
+  let tail = 0;
+  const id = (x: number, y: number) => y * w + x;
+  const start = id(src.x, src.y);
+  seen[start] = 1;
+  qx[tail] = src.x;
+  qy[tail] = src.y;
+  tail++;
+  const goal = id(dst.x, dst.y);
+  while (head < tail) {
+    const x = qx[head]!;
+    const y = qy[head]!;
+    head++;
+    if (id(x, y) === goal) break;
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const i = id(nx, ny);
+      if (seen[i]) continue;
+      const terminal = i === goal || i === start;
+      if (blocked[i] && !terminal) continue;
+      if (owner[i] !== 0 && owner[i] !== netId && !terminal) continue;
+      seen[i] = 1;
+      prev[i] = id(x, y);
+      qx[tail] = nx;
+      qy[tail] = ny;
+      tail++;
+    }
+  }
+  if (!seen[goal]) return null;
+  const path: Pin[] = [];
+  let i = goal;
+  while (i !== -1 && path.length <= size) {
+    path.push({ x: i % w, y: Math.floor(i / w) });
+    const p = prev[i]!;
+    if (p === i) break;
+    i = p;
+  }
+  path.reverse();
+  for (const p of path) owner[id(p.x, p.y)] = netId;
+  return path;
+}
+
+function sta(gates: PdGate[], routes: PdRoute[], outputs: string[]): SlackRow[] {
+  const hop = new globalThis.Map<string, number>();
+  for (const r of routes) hop.set(r.net, (hop.get(r.net) ?? 0) + (r.ok ? r.points.length : 8));
+  const arrival = new globalThis.Map<string, number>();
+  const rows: SlackRow[] = [];
+  const arr = (net: string) => {
+    if (!net || constBit(net)) return 0;
+    return arrival.get(net) ?? IN_DELAY;
+  };
+  for (const g of gates) {
+    const wire = 0.15 * (hop.get(g.a) ?? 4);
+    if (g.kind === "DFF") {
+      const data = arr(g.a) + wire;
+      const required = PERIOD - SETUP;
+      rows.push({ pin: `${g.y}.D`, arrival: round(data), required, slack: round(required - data), hold: round(data - HOLD) });
+      arrival.set(g.y, DELAY.DFF);
+    } else {
+      const data = Math.max(arr(g.a), arr(g.b), g.kind === "MUX2" ? arr(g.c) : 0) + DELAY[g.kind] + wire;
+      arrival.set(g.y, data);
+      if (outputs.includes(g.y) || outputs.some((o) => g.y === o || g.y.startsWith(`${o}[`))) {
+        const required = PERIOD - OUT_DELAY;
+        rows.push({ pin: g.y, arrival: round(data), required, slack: round(required - data), hold: round(data - HOLD) });
+      }
+    }
+  }
+  return rows;
+}
+
+function round(n: number): number {
+  return Math.round(n * 10) / 10;
+}
+
+function netlistOf(top: string, ports: { name: string; dir: string }[], gates: PdGate[]): string {
+  const header = ports.map((p) => `${p.dir} ${p.name}`).join(", ");
+  const wires = gates.filter((g) => g.y.startsWith("n") || g.y.startsWith("__")).map((g) => g.y);
+  const lines = gates.map((g) => {
+    if (g.kind === "INV") return `  INV ${g.id} (.A(${g.a}), .Y(${g.y}));`;
+    if (g.kind === "BUF") return `  BUF ${g.id} (.A(${g.a}), .Y(${g.y}));`;
+    if (g.kind === "DFF") return `  DFF ${g.id} (.D(${g.a}), .CLK(${g.c}), .Q(${g.y}));`;
+    if (g.kind === "MUX2") return `  MUX2 ${g.id} (.A(${g.a}), .B(${g.b}), .S(${g.c}), .Y(${g.y}));`;
+    return `  ${g.kind} ${g.id} (.A(${g.a}), .B(${g.b}), .Y(${g.y}));`;
+  });
+  return [`module ${top}_gates (${header});`, wires.length ? `  wire ${wires.join(", ")};` : "", ...lines, "endmodule", ""].filter(Boolean).join("\n");
+}
+
+function defOf(top: string, gates: PdGate[], routes: PdRoute[], gridW: number, gridH: number, routed: boolean): string {
+  const comps = gates.map((g) => `- ${g.id} ${g.kind} + PLACED ( ${g.col * 10} ${g.row * 10} ) N ;`).join("\n");
+  const nets = routes
+    .map((r) => {
+      const path = r.points.map((p) => `( ${p.x * 10} ${p.y * 10} )`).join(" ");
+      return `- ${r.net} ${r.ok && routed ? `ROUTED METAL1 ${path}` : "UNROUTED"} ;`;
+    })
+    .join("\n");
+  return [
+    "VERSION 5.8 ;",
+    `DESIGN ${top} ;`,
+    "UNITS DISTANCE MICRONS 100 ;",
+    `DIEAREA ( 0 0 ) ( ${gridW * 10} ${gridH * 10} ) ;`,
+    `COMPONENTS ${gates.length} ;`,
+    comps,
+    "END COMPONENTS",
+    `NETS ${routes.length} ;`,
+    nets,
+    "END NETS",
+    "END DESIGN",
+    "",
+  ].join("\n");
+}
+
+function polysOf(gates: PdGate[], routes: PdRoute[]): Poly[] {
+  const polys: Poly[] = gates.map((g) => ({ layer: 1, x: g.col * 10, y: g.row * 10, w: 8, h: 8 }));
+  for (const r of routes) {
+    for (let i = 1; i < r.points.length; i++) {
+      const a = r.points[i - 1]!;
+      const b = r.points[i]!;
+      const horizontal = a.y === b.y;
+      const x = Math.min(a.x, b.x) * 10;
+      const y = Math.min(a.y, b.y) * 10;
+      polys.push(horizontal ? { layer: 2, x, y, w: Math.abs(b.x - a.x) * 10 || 2, h: 2 } : { layer: 3, x, y, w: 2, h: Math.abs(b.y - a.y) * 10 || 2 });
+    }
+  }
+  return polys;
+}
+
+function writeGds(top: string, polys: Poly[]): Uint8Array {
+  const chunks: Uint8Array[] = [];
+  const push = (type: number, dtype: number, data: Uint8Array) => {
+    const len = 4 + data.length + ((4 + data.length) % 2);
+    const rec = new Uint8Array(len);
+    const view = new DataView(rec.buffer);
+    view.setUint16(0, len, false);
+    rec[2] = type;
+    rec[3] = dtype;
+    rec.set(data, 4);
+    chunks.push(rec);
+  };
+  const i16 = (n: number) => {
+    const d = new Uint8Array(2);
+    new DataView(d.buffer).setInt16(0, n, false);
+    return d;
+  };
+  const i32 = (n: number) => {
+    const d = new Uint8Array(4);
+    new DataView(d.buffer).setInt32(0, n, false);
+    return d;
+  };
+  const ascii = (s: string) => {
+    const even = s.length % 2 === 0 ? s : `${s}\0`;
+    return new Uint8Array([...even].map((ch) => ch.charCodeAt(0)));
+  };
+  const times = () => {
+    const d = new Uint8Array(24);
+    const view = new DataView(d.buffer);
+    const now = [2026, 10, 24, 12, 0, 0, 2026, 10, 24, 12, 0, 0];
+    now.forEach((n, i) => view.setUint16(i * 2, n, false));
+    return d;
+  };
+  push(0x00, 0x02, i16(600));
+  push(0x01, 0x02, times());
+  push(0x02, 0x06, ascii("wafer"));
+  push(0x03, 0x05, concat([gdsReal(1e-3), gdsReal(1e-9)]));
+  push(0x05, 0x02, times());
+  push(0x06, 0x06, ascii(top.slice(0, 32)));
+  for (const p of polys) {
+    push(0x08, 0x00, new Uint8Array());
+    push(0x0d, 0x02, i16(p.layer));
+    push(0x0e, 0x02, i16(0));
+    const xy = concat([i32(p.x), i32(p.y), i32(p.x + p.w), i32(p.y), i32(p.x + p.w), i32(p.y + p.h), i32(p.x), i32(p.y + p.h), i32(p.x), i32(p.y)]);
+    push(0x10, 0x03, xy);
+    push(0x11, 0x00, new Uint8Array());
+  }
+  push(0x07, 0x00, new Uint8Array());
+  push(0x04, 0x00, new Uint8Array());
+  return concat(chunks);
+}
+
+function concat(parts: Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0;
+  for (const p of parts) {
+    out.set(p, o);
+    o += p.length;
+  }
+  return out;
+}
+
+function gdsReal(value: number): Uint8Array {
+  const out = new Uint8Array(8);
+  if (value === 0) return out;
+  const sign = value < 0 ? 1 : 0;
+  let x = Math.abs(value);
+  let exp = 0;
+  while (x >= 1) {
+    x /= 16;
+    exp++;
+  }
+  while (x !== 0 && x < 1 / 16) {
+    x *= 16;
+    exp--;
+  }
+  out[0] = (sign << 7) | ((exp + 64) & 0x7f);
+  for (let i = 1; i < 8; i++) {
+    x *= 256;
+    const byte = Math.floor(x);
+    out[i] = byte;
+    x -= byte;
+  }
+  return out;
+}
+
+function timingText(rows: SlackRow[], period: number): string {
+  const wns = rows.length ? Math.min(...rows.map((r) => r.slack)) : 0;
+  const hold = rows.length ? Math.min(...rows.map((r) => r.hold)) : 0;
+  const body = rows.map((r) => `${r.pin.padEnd(16)} arrival ${r.arrival.toFixed(1)}  required ${r.required.toFixed(1)}  slack ${r.slack.toFixed(1)}  hold ${r.hold.toFixed(1)}`).join("\n");
+  return [`# Unit-delay STA. Period ${period}. Not PrimeTime.`, `# WNS ${wns.toFixed(1)}   worst hold ${hold.toFixed(1)}`, body, ""].join("\n");
+}
+
+export function compilePhysical(src: string, topName?: string): Physical {
+  let text = src;
+  try {
+    text = lowerSystemVerilog(src).source;
+  } catch {
+    text = src;
+  }
+  let mods: Module[];
+  try {
+    mods = parseVerilog(text);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "parse failed";
+    return empty(err instanceof VerilogError ? message : message);
+  }
+  const mod = mods.find((m) => m.name === topName) ?? mods[0];
+  if (!mod) return empty("No module to map.");
+  const sink = new Map();
+  mapModule(mod, sink);
+  if (!sink.gates.length) {
+    return {
+      ...empty(sink.unmapped[0] ?? `${mod.name} has nothing this mapper can turn into gates.`, mod.name),
+      ok: true,
+      unmapped: sink.unmapped,
+    };
+  }
+  place(sink.gates);
+  const inputs = mod.ports.flatMap((p) => (p.dir === "input" ? p.names.map((n) => n.name) : []));
+  const outputs = mod.ports.flatMap((p) => (p.dir === "output" ? p.names.map((n) => n.name) : []));
+  const routed = routeAll(sink.gates, inputs.filter((n) => n !== "clk"));
+  const slacks = sta(sink.gates, routed.routes, outputs);
+  const wns = slacks.length ? Math.min(...slacks.map((s) => s.slack)) : PERIOD;
+  const holdWns = slacks.length ? Math.min(...slacks.map((s) => s.hold)) : PERIOD;
+  const ports = mod.ports.flatMap((p) => p.names.map((n) => ({ name: n.name, dir: p.dir })));
+  const polys = polysOf(sink.gates, routed.routes.filter((r) => r.ok));
+  const failed = routed.routes.filter((r) => !r.ok).length;
+  const note = [
+    `${sink.gates.length} gates.`,
+    failed ? `${failed} nets did not route.` : "Every mapped net routed.",
+    sink.stopped ? `Stopped at ${BUDGET} gates.` : "",
+    sink.unmapped.length ? `${sink.unmapped.length} blocks stayed in RTL.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return {
+    ok: true,
+    note,
+    top: mod.name,
+    gates: sink.gates,
+    unmapped: sink.unmapped,
+    routes: routed.routes,
+    slacks,
+    wns,
+    holdWns,
+    period: PERIOD,
+    gridW: routed.gridW,
+    gridH: routed.gridH,
+    netlist: netlistOf(mod.name, ports, sink.gates),
+    defPlaced: defOf(mod.name, sink.gates, routed.routes, routed.gridW, routed.gridH, false),
+    defRouted: defOf(mod.name, sink.gates, routed.routes, routed.gridW, routed.gridH, true),
+    timing: timingText(slacks, PERIOD),
+    gds: writeGds(mod.name, polys),
+    polys,
+  };
+}

@@ -1,13 +1,20 @@
-import { useMemo, useState } from "react";
-import { analyzeFlow, gdsSketch, type FlowCell, type FlowReport } from "@/lib/flow/analyze";
+import { useMemo } from "react";
+import { analyzeFlow, gdsSketch, type FlowReport } from "@/lib/flow/analyze";
+import { ADDER_RTL, compilePhysical, type Physical } from "@/lib/pd/physical";
 import { useLab } from "@/lib/lab-store";
 import { cn } from "@/lib/utils";
 
-const KIND: Record<FlowCell["kind"], string> = {
-  combo: "fill-accent/25 stroke-accent",
-  seq: "fill-phosphor/20 stroke-phosphor",
-  macro: "fill-warn/20 stroke-warn",
-};
+function downloadBytes(name: string, bytes: Uint8Array) {
+  const copy = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(copy).set(bytes);
+  const blob = new Blob([copy]);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 function download(name: string, text: string) {
   const blob = new Blob([text], { type: "text/plain" });
@@ -26,23 +33,25 @@ export function FlowCanvas() {
   const snap = useLab((s) => s.snap);
   const errors = useLab((s) => s.errors);
   const report = useMemo(() => analyzeFlow(source), [source]);
-  const [picked, setPicked] = useState<string | null>(null);
-  const cell = report.cells.find((c) => c.id === picked) ?? report.cells[0];
+  const mapped = useMemo(() => compilePhysical(source, example.top), [source, example.top]);
+  const adder = useMemo(() => compilePhysical(ADDER_RTL, "adder4"), []);
+  const pd = mapped.gates.length ? mapped : adder;
+  const showingAdder = pd === adder && mapped.gates.length === 0;
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-bg">
       <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
         <span className="font-mono text-2xs tracking-wide text-muted uppercase">{titleOf(stage)}</span>
-        <span className="truncate font-mono text-2xs text-faint">teaching model · not Yosys or a PDK</span>
+        <span className="truncate font-mono text-2xs text-faint">gates, maze route, unit-delay STA · not a PDK</span>
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-3 scrollbar-thin">
         {stage === "spec" && <Spec report={report} rel={example.contract?.rel} blurb={example.blurb} />}
         {stage === "rtl" && <Rtl report={report} />}
         {stage === "lint" && <Lint report={report} simErrors={errors.length} />}
         {stage === "sdc" && <Sdc text={report.sdc} />}
-        {stage === "synth" && <Synth report={report} picked={cell} onPick={setPicked} />}
-        {stage === "pnr" && <PlaceRoute report={report} picked={cell} onPick={setPicked} />}
-        {stage === "gds" && <Gds report={report} top={example.top} />}
+        {stage === "synth" && <Synth pd={pd} showingAdder={showingAdder} note={mapped.note} />}
+        {stage === "pnr" && <PlaceRoute pd={pd} showingAdder={showingAdder} />}
+        {stage === "gds" && <Gds pd={pd} showingAdder={showingAdder} report={report} top={example.top} />}
         {stage === "sim" && (
           <p className="text-xs leading-relaxed text-muted">
             Simulation is the die and the waves. Time is {snap?.time ?? 0} ns, cycle {snap?.cycle ?? 0}. Click a wave to
@@ -117,94 +126,104 @@ function Sdc({ text }: { text: string }) {
   return <pre className="whitespace-pre-wrap font-mono text-2xs leading-relaxed text-fg">{text}</pre>;
 }
 
-function Synth({ report, picked, onPick }: { report: FlowReport; picked?: FlowCell; onPick: (id: string) => void }) {
+function Synth({ pd, showingAdder, note }: { pd: Physical; showingAdder: boolean; note: string }) {
   return (
     <div className="space-y-3">
       <p className="text-xs leading-relaxed text-muted">
-        Each assign becomes a gate cloud. Each clocked always becomes a flip-flop. This is the shape Yosys would start from. It is not a liberty mapping.
+        {showingAdder
+          ? `This RTL did not lower (${note}). Showing a 4-bit adder instead: each bit is XOR and majority, the same ripple a synthesis tool starts from.`
+          : "Assign and a simple clocked assign become INV, AND, OR, XOR, MUX, and DFF. A case statement, a memory, or a wide operator stays unmapped."}
       </p>
+      <p className="font-mono text-2xs text-fg">{pd.note}</p>
       <ul className="space-y-1">
-        {report.cells.map((c) => (
-          <li key={c.id}>
-            <button
-              type="button"
-              onClick={() => onPick(c.id)}
-              className={cn(
-                "w-full rounded-sm border px-2 py-1.5 text-left font-mono text-2xs",
-                picked?.id === c.id ? "border-accent text-fg" : "border-border text-muted",
-              )}
-            >
-              <span className="text-faint">{c.kind}</span> {c.name} = {c.expr}
-            </button>
+        {pd.gates.map((g) => (
+          <li key={g.id} className="font-mono text-2xs text-muted">
+            {g.kind} {g.y} ← {g.a}
+            {g.b ? ` ${g.b}` : ""}
+            {g.c ? ` ${g.c}` : ""}
           </li>
         ))}
-        {!report.cells.length && <li className="text-xs text-muted">Nothing to map until the RTL parses.</li>}
       </ul>
+      {pd.unmapped.slice(0, 4).map((u) => (
+        <p key={u} className="text-2xs text-warn">
+          {u}
+        </p>
+      ))}
+      <button type="button" onClick={() => download(`${pd.top}-gates.v`, pd.netlist)} className="h-9 rounded-sm border border-border px-3 font-mono text-2xs text-fg hover:bg-elevated">
+        Download netlist
+      </button>
     </div>
   );
 }
 
-function PlaceRoute({ report, picked, onPick }: { report: FlowReport; picked?: FlowCell; onPick: (id: string) => void }) {
-  const cells = report.cells.slice(0, 16);
+function PlaceRoute({ pd, showingAdder }: { pd: Physical; showingAdder: boolean }) {
+  const routed = pd.routes.filter((r) => r.ok).length;
   return (
     <div className="flex h-full min-h-40 flex-col gap-2">
       <p className="text-xs leading-relaxed text-muted">
-        Floorplan is the box. Placement is the cells. Routes are straight teaching wires, not a maze router. Click a cell.
+        {showingAdder ? "Adder demo. " : ""}
+        Cells sit in a grid. Wires are Lee's maze on that grid. Slack uses a unit delay plus the wire. WNS {pd.wns} ns, hold {pd.holdWns} ns, period {pd.period} ns.
       </p>
-      <svg viewBox="0 0 100 70" className="w-full flex-1" role="img" aria-label="Placement and routing sketch">
-        <rect x="1" y="1" width="98" height="68" className="fill-surface stroke-border" strokeWidth="0.4" />
-        {cells.map((c, i) => {
-          const col = i % 4;
-          const row = Math.floor(i / 4);
-          const x = 8 + col * 22;
-          const y = 8 + row * 16;
-          const x2 = 8 + ((i + 1) % 4) * 22;
-          const y2 = 8 + Math.floor((i + 1) / 4) * 16;
-          return (
-            <g key={c.id} onClick={() => onPick(c.id)} className="cursor-pointer">
-              {i < cells.length - 1 && (
-                <line x1={x + 8} y1={y + 5} x2={x2 + 8} y2={y2 + 5} className="stroke-metal" strokeWidth="0.4" />
-              )}
-              <rect x={x} y={y} width="18" height="12" rx="0.6" className={KIND[c.kind]} strokeWidth="0.4" />
-              <text x={x + 1} y={y + 5} className="fill-fg" style={{ fontSize: 2.4, fontFamily: "IBM Plex Mono, monospace" }}>
-                {c.name.slice(0, 12)}
-              </text>
-            </g>
-          );
-        })}
+      <svg viewBox={`-1 -1 ${Math.max(pd.gridW, 4) + 2} ${Math.max(pd.gridH, 4) + 2}`} className="h-52 w-full bg-surface" role="img" aria-label="Placed cells and maze routes">
+        <rect x="0" y="0" width={pd.gridW} height={pd.gridH} className="fill-surface" />
+        {pd.routes.map((r, i) =>
+          r.ok ? (
+            <polyline
+              key={`${r.net}-${i}`}
+              points={r.points.map((p) => `${p.x + 0.5},${p.y + 0.5}`).join(" ")}
+              fill="none"
+              className="stroke-metal"
+              strokeWidth="0.35"
+            />
+          ) : null,
+        )}
+        {pd.gates.map((g) => (
+          <g key={g.id}>
+            <rect x={g.col} y={g.row} width="1.4" height="1.4" className={g.kind === "DFF" ? "fill-phosphor" : "fill-accent"} />
+          </g>
+        ))}
       </svg>
-      {picked && (
-        <p className="font-mono text-2xs text-muted">
-          {picked.kind} {picked.name}: {picked.expr}
-        </p>
-      )}
+      <p className="font-mono text-2xs text-muted">
+        {routed}/{pd.routes.length} nets routed
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => download(`${pd.top}-placed.def`, pd.defPlaced)} className="h-9 rounded-sm border border-border px-3 font-mono text-2xs text-fg hover:bg-elevated">
+          Placed DEF
+        </button>
+        <button type="button" onClick={() => download(`${pd.top}-routed.def`, pd.defRouted)} className="h-9 rounded-sm border border-border px-3 font-mono text-2xs text-fg hover:bg-elevated">
+          Routed DEF
+        </button>
+        <button type="button" onClick={() => download(`${pd.top}-timing.txt`, pd.timing)} className="h-9 rounded-sm border border-border px-3 font-mono text-2xs text-fg hover:bg-elevated">
+          Timing report
+        </button>
+      </div>
     </div>
   );
 }
 
-function Gds({ report, top }: { report: FlowReport; top: string }) {
+function Gds({ pd, showingAdder, report, top }: { pd: Physical; showingAdder: boolean; report: FlowReport; top: string }) {
   const text = gdsSketch(report, top);
-  const cells = report.cells.slice(0, 16);
+  const maxX = pd.polys.reduce((m, p) => Math.max(m, p.x + p.w), 10);
+  const maxY = pd.polys.reduce((m, p) => Math.max(m, p.y + p.h), 10);
   return (
     <div className="space-y-3">
       <p className="text-xs leading-relaxed text-muted">
-        Colored blocks stand in for metal. A foundry GDS is a binary file checked by Magic and KLayout. This download is a text sketch of the same cells.
+        {showingAdder ? "Adder demo. " : ""}
+        Green is the cell. Amber is horizontal metal, blue is vertical. The download is a real GDSII stream of those rectangles, small enough to open in KLayout. It is not SKY130 and it will not pass DRC.
       </p>
-      <svg viewBox="0 0 100 70" className="w-full" role="img" aria-label="GDS sketch">
-        <rect x="2" y="2" width="96" height="66" className="fill-[#07110d] stroke-phosphor/40" strokeWidth="0.5" />
-        {cells.map((c, i) => {
-          const x = 8 + (i % 4) * 22;
-          const y = 8 + Math.floor(i / 4) * 16;
-          return <rect key={c.id} x={x} y={y} width="16" height="10" className={i % 2 ? "fill-warn/70" : "fill-phosphor/70"} />;
-        })}
+      <svg viewBox={`0 0 ${maxX + 4} ${maxY + 4}`} className="h-52 w-full bg-[#07110d]" role="img" aria-label="GDS polygons">
+        {pd.polys.map((p, i) => (
+          <rect key={i} x={p.x} y={p.y} width={p.w} height={p.h} fill={p.layer === 1 ? "#3dd68c" : p.layer === 2 ? "#e6a23c" : "#7eb6ff"} opacity="0.9" />
+        ))}
       </svg>
-      <button
-        type="button"
-        onClick={() => download(`${top || "dut"}-sketch.gds.txt`, text)}
-        className="h-9 rounded-sm border border-border px-3 font-mono text-2xs text-fg hover:bg-elevated"
-      >
-        Download sketch
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => downloadBytes(`${pd.top}.gds`, pd.gds)} className="h-9 rounded-sm border border-border px-3 font-mono text-2xs text-fg hover:bg-elevated">
+          Download GDSII
+        </button>
+        <button type="button" onClick={() => download(`${top || "dut"}-sketch.gds.txt`, text)} className="h-9 rounded-sm border border-border px-3 font-mono text-2xs text-muted hover:bg-elevated">
+          Text sketch
+        </button>
+      </div>
     </div>
   );
 }

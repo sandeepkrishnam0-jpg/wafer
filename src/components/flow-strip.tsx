@@ -47,7 +47,7 @@ export function FlowStrip() {
         );
       })}
       <span className="ml-auto hidden shrink-0 pl-2 font-mono text-2xs text-faint lg:inline">
-        Sim is real · later stages are a sketch
+        Sim is real · synth maps gates, not a PDK
       </span>
     </div>
   );
