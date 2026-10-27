@@ -234,7 +234,7 @@ function wrapFlops(sink: Map, before: number, port: string, clk: string) {
     const g = sink.gates[i]!;
     if (g.y !== port && !g.y.startsWith(`${port}[`)) continue;
     const q = g.y;
-    const d = `${q}__d`;
+    const d = `nd${i}`;
     g.y = d;
     const flop = sink.gate("DFF", d, "", clk);
     if (flop) sink.gates[sink.gates.length - 1]!.y = q;
@@ -329,17 +329,25 @@ function place(gates: PdGate[]) {
 
 type Pin = { x: number; y: number };
 
-function routeAll(gates: PdGate[], inputs: string[]): { routes: PdRoute[]; gridW: number; gridH: number; at: globalThis.Map<string, Pin> } {
+function routeAll(gates: PdGate[]): { routes: PdRoute[]; gridW: number; gridH: number; at: globalThis.Map<string, Pin> } {
   let maxC = 1;
   let maxR = 1;
   for (const g of gates) {
     maxC = Math.max(maxC, g.col + 1);
     maxR = Math.max(maxR, g.row + 1);
   }
-  const gridW = Math.min(40, maxC * 3 + 4);
-  const gridH = Math.min(40, Math.max(maxR, inputs.length) * 3 + 4);
+  const driven = new Set(gates.map((g) => g.y));
+  const pins: string[] = [];
+  for (const g of gates) {
+    for (const net of [g.a, g.b, g.kind === "MUX2" ? g.c : ""]) {
+      if (!net || constBit(net) || net === "clk" || driven.has(net) || pins.includes(net)) continue;
+      pins.push(net);
+    }
+  }
+  const gridW = Math.min(48, maxC * 3 + 4);
+  const gridH = Math.min(48, Math.max(maxR, pins.length, 1) * 3 + 4);
   const at = new globalThis.Map<string, Pin>();
-  inputs.forEach((name, i) => at.set(name, { x: 0, y: Math.min(gridH - 1, 1 + i * 3) }));
+  pins.forEach((name, i) => at.set(name, { x: 0, y: Math.min(gridH - 1, 1 + i * 2) }));
   for (const g of gates) {
     const x = Math.min(gridW - 2, 2 + g.col * 3);
     const y = Math.min(gridH - 2, 2 + g.row * 3);
@@ -348,10 +356,8 @@ function routeAll(gates: PdGate[], inputs: string[]): { routes: PdRoute[]; gridW
     g.row = y;
   }
   const blocked = new Uint8Array(gridW * gridH);
-  const owner = new Int16Array(gridW * gridH);
   for (const g of gates) blocked[g.row * gridW + g.col] = 1;
   const routes: PdRoute[] = [];
-  let netId = 1;
   const sinks = new globalThis.Map<string, Pin[]>();
   const addSink = (net: string, pin: Pin) => {
     if (!net || constBit(net) || net === "clk") return;
@@ -372,23 +378,14 @@ function routeAll(gates: PdGate[], inputs: string[]): { routes: PdRoute[]; gridW
       continue;
     }
     for (const dst of pins) {
-      const path = lee(gridW, gridH, blocked, owner, src, dst, netId);
+      const path = lee(gridW, gridH, blocked, src, dst);
       routes.push({ net, points: path ?? [], ok: !!path });
-      netId++;
     }
   }
   return { routes, gridW, gridH, at };
 }
 
-function lee(
-  w: number,
-  h: number,
-  blocked: Uint8Array,
-  owner: Int16Array,
-  src: Pin,
-  dst: Pin,
-  netId: number,
-): Pin[] | null {
+function lee(w: number, h: number, blocked: Uint8Array, src: Pin, dst: Pin): Pin[] | null {
   const size = w * h;
   const prev = new Int32Array(size).fill(-1);
   const seen = new Uint8Array(size);
@@ -398,11 +395,11 @@ function lee(
   let tail = 0;
   const id = (x: number, y: number) => y * w + x;
   const start = id(src.x, src.y);
+  const goal = id(dst.x, dst.y);
   seen[start] = 1;
   qx[tail] = src.x;
   qy[tail] = src.y;
   tail++;
-  const goal = id(dst.x, dst.y);
   while (head < tail) {
     const x = qx[head]!;
     const y = qy[head]!;
@@ -421,7 +418,6 @@ function lee(
       if (seen[i]) continue;
       const terminal = i === goal || i === start;
       if (blocked[i] && !terminal) continue;
-      if (owner[i] !== 0 && owner[i] !== netId && !terminal) continue;
       seen[i] = 1;
       prev[i] = id(x, y);
       qx[tail] = nx;
@@ -434,18 +430,18 @@ function lee(
   let i = goal;
   while (i !== -1 && path.length <= size) {
     path.push({ x: i % w, y: Math.floor(i / w) });
+    if (i === start) break;
     const p = prev[i]!;
     if (p === i) break;
     i = p;
   }
   path.reverse();
-  for (const p of path) owner[id(p.x, p.y)] = netId;
   return path;
 }
 
 function sta(gates: PdGate[], routes: PdRoute[], outputs: string[]): SlackRow[] {
   const hop = new globalThis.Map<string, number>();
-  for (const r of routes) hop.set(r.net, (hop.get(r.net) ?? 0) + (r.ok ? r.points.length : 8));
+  for (const r of routes) hop.set(r.net, (hop.get(r.net) ?? 0) + (r.ok ? Math.min(r.points.length, 16) : 8));
   const arrival = new globalThis.Map<string, number>();
   const rows: SlackRow[] = [];
   const arr = (net: string) => {
@@ -475,9 +471,23 @@ function round(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
-function netlistOf(top: string, ports: { name: string; dir: string }[], gates: PdGate[]): string {
-  const header = ports.map((p) => `${p.dir} ${p.name}`).join(", ");
-  const wires = gates.filter((g) => g.y.startsWith("n") || g.y.startsWith("__")).map((g) => g.y);
+function netlistOf(top: string, ports: { name: string; dir: string; width: number }[], gates: PdGate[]): string {
+  const header = ports
+    .map((p) => (p.width > 1 ? `${p.dir} [${p.width - 1}:0] ${p.name}` : `${p.dir} ${p.name}`))
+    .join(", ");
+  const portNets = new Set<string>();
+  for (const p of ports) {
+    portNets.add(p.name);
+    const bits = Math.min(p.width, 4);
+    if (p.width > 1) for (let i = 0; i < bits; i++) portNets.add(`${p.name}[${i}]`);
+  }
+  const wires = new Set<string>();
+  for (const g of gates) {
+    for (const net of [g.a, g.b, g.c, g.y]) {
+      if (!net || constBit(net) || portNets.has(net)) continue;
+      wires.add(net);
+    }
+  }
   const lines = gates.map((g) => {
     if (g.kind === "INV") return `  INV ${g.id} (.A(${g.a}), .Y(${g.y}));`;
     if (g.kind === "BUF") return `  BUF ${g.id} (.A(${g.a}), .Y(${g.y}));`;
@@ -485,7 +495,7 @@ function netlistOf(top: string, ports: { name: string; dir: string }[], gates: P
     if (g.kind === "MUX2") return `  MUX2 ${g.id} (.A(${g.a}), .B(${g.b}), .S(${g.c}), .Y(${g.y}));`;
     return `  ${g.kind} ${g.id} (.A(${g.a}), .B(${g.b}), .Y(${g.y}));`;
   });
-  return [`module ${top}_gates (${header});`, wires.length ? `  wire ${wires.join(", ")};` : "", ...lines, "endmodule", ""].filter(Boolean).join("\n");
+  return [`module ${top}_gates (${header});`, wires.size ? `  wire ${[...wires].join(", ")};` : "", ...lines, "endmodule", ""].filter(Boolean).join("\n");
 }
 
 function defOf(top: string, gates: PdGate[], routes: PdRoute[], gridW: number, gridH: number, routed: boolean): string {
@@ -646,18 +656,19 @@ export function compilePhysical(src: string, topName?: string): Physical {
     };
   }
   place(sink.gates);
-  const inputs = mod.ports.flatMap((p) => (p.dir === "input" ? p.names.map((n) => n.name) : []));
   const outputs = mod.ports.flatMap((p) => (p.dir === "output" ? p.names.map((n) => n.name) : []));
-  const routed = routeAll(sink.gates, inputs.filter((n) => n !== "clk"));
+  const routed = routeAll(sink.gates);
   const slacks = sta(sink.gates, routed.routes, outputs);
   const wns = slacks.length ? Math.min(...slacks.map((s) => s.slack)) : PERIOD;
   const holdWns = slacks.length ? Math.min(...slacks.map((s) => s.hold)) : PERIOD;
-  const ports = mod.ports.flatMap((p) => p.names.map((n) => ({ name: n.name, dir: p.dir })));
+  const ports = mod.ports.flatMap((p) =>
+    p.names.map((n) => ({ name: n.name, dir: p.dir, width: p.packed ? widthOf(p.packed.msb, p.packed.lsb) : 1 })),
+  );
   const polys = polysOf(sink.gates, routed.routes.filter((r) => r.ok));
   const failed = routed.routes.filter((r) => !r.ok).length;
   const note = [
     `${sink.gates.length} gates.`,
-    failed ? `${failed} nets did not route.` : "Every mapped net routed.",
+    failed ? `${failed} nets did not route.` : "Every mapped net routed. Tracks may overlap.",
     sink.stopped ? `Stopped at ${BUDGET} gates.` : "",
     sink.unmapped.length ? `${sink.unmapped.length} blocks stayed in RTL.` : "",
   ]

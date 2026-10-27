@@ -28,9 +28,12 @@ describe("educational place and route", () => {
     const pd = compilePhysical(ADDER_RTL, "adder4");
     assert.equal(pd.ok, true);
     assert.ok(pd.gates.filter((g) => g.kind === "XOR2").length >= 4);
-    assert.match(pd.timing, /WNS/);
+    assert.ok(pd.wns > -30 && pd.wns < 20);
     assert.match(pd.defPlaced, /COMPONENTS/);
-    assert.ok(pd.polys.some((p) => p.layer === 1));
+    assert.match(pd.netlist, /input \[3:0\] a/);
+    assert.match(pd.netlist, /output \[3:0\] y/);
+    assert.ok(pd.routes.some((r) => r.net === "a[0]" && r.ok));
+    assert.equal(pd.routes.filter((r) => !r.ok).length, 0);
   });
 
   it("does not invent gates when the RTL does not parse", () => {
