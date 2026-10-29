@@ -162,7 +162,7 @@ function PlaceRoute({ pd, showingAdder }: { pd: Physical; showingAdder: boolean 
     <div className="flex h-full min-h-40 flex-col gap-2">
       <p className="text-xs leading-relaxed text-muted">
         {showingAdder ? "Adder demo. " : ""}
-        Cells sit in a grid. Wires are Lee's maze on that grid. Slack uses a unit delay plus the wire. WNS {pd.wns} ns, hold {pd.holdWns} ns, period {pd.period} ns.
+        Cells sit on a grid. Each net keeps its own track. Slack is a unit delay plus a short wire. WNS {pd.wns} ns, hold {pd.holdWns} ns, period {pd.period} ns.
       </p>
       <svg viewBox={`-1 -1 ${Math.max(pd.gridW, 4) + 2} ${Math.max(pd.gridH, 4) + 2}`} className="h-52 w-full bg-surface" role="img" aria-label="Placed cells and maze routes">
         <rect x="0" y="0" width={pd.gridW} height={pd.gridH} className="fill-surface" />
