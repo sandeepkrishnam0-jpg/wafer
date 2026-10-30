@@ -42,6 +42,20 @@ export type Example = {
   flow?: string;
 };
 
+const SCRATCH = `// Your block. Replace the counter, Elaborate, then walk Spec → GDS.
+// Pack downloads rtl, a structural netlist, DEF, timing, and a teaching GDS.
+module scratch (
+  input clk,
+  input rst,
+  output reg [3:0] q
+);
+  always @(posedge clk) begin
+    if (rst) q <= 4'd0;
+    else q <= q + 4'd1;
+  end
+endmodule
+`;
+
 const BLINK = `// GPIO blinker — 8-bit free-running counter on the pad ring.
 // Models a synthesizable always @(posedge clk) block the way
 // Icarus Verilog would schedule it: sample, NBA update, settle.
@@ -468,6 +482,25 @@ export const EXAMPLES: Example[] = [
         ]},
       ],
       links: [{ from: "cnt", to: "led" }],
+    },
+  },
+  {
+    id: "scratch",
+    name: "Scratch",
+    blurb: "A counter you can replace. Elaborate it, walk the flow to GDS, and download a signoff pack.",
+    top: "scratch",
+    source: SCRATCH,
+    probes: ["clk", "rst", "q"],
+    drivers: [],
+    runCycles: 8,
+    memViews: [],
+    die: {
+      blocks: [
+        { id: "cnt", label: "SCRATCH", sub: "your RTL", x: 18, y: 28, w: 64, h: 44, kind: "core", nets: [
+          { label: "Q", net: "q" },
+        ]},
+      ],
+      links: [],
     },
   },
 ];

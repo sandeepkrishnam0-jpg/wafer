@@ -44,6 +44,10 @@ export function HelpPanel() {
                 <code className="text-fg">learn/cmos-vlsi-4e/rtl</code>.
               </li>
               <li>
+                <strong className="text-fg">Analog</strong> — ten device levels, diode law through matching. Notes download as a PDF.
+                Scratch in Labs is your own RTL. Pack downloads a zip: rtl, netlist, DEF, timing, teaching GDS.
+              </li>
+              <li>
                 <strong className="text-fg">Tape-out</strong> — 100 RTL projects (P001–P100). Pick from the catalog,
                 then Elaborate / Reset / Step the DUT. Ctrl/⌘K searches.
               </li>

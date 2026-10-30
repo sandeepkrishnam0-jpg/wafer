@@ -8,7 +8,7 @@ import { markPath, pathById, pathExample, PATH, readPathProgress, runPath, type 
 import { deskById, deskExample, DESK, markDesk, readDeskProgress, runDesk } from "@/lib/desk/track";
 
 export type MobileTab = "code" | "die" | "waves" | "probe" | "list";
-export type Workspace = "lab" | "tapeout" | "book" | "learn" | "forge";
+export type Workspace = "lab" | "tapeout" | "book" | "learn" | "forge" | "analog";
 export type FlowStage = "spec" | "rtl" | "sim" | "lint" | "sdc" | "synth" | "pnr" | "gds";
 
 type LabState = {

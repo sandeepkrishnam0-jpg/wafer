@@ -55,6 +55,21 @@ export const HANDBOOK: HandbookArticle[] = [
     ],
   },
   {
+    id: "analog-bench",
+    title: "Analog levels, then your own RTL to a pack",
+    chapter: "Getting started",
+    tags: ["analog", "diode", "bandgap", "GDS"],
+    aliases: ["analog", "diode", "current mirror", "bandgap", "scratch", "signoff pack", "pdf"],
+    symptom: "Looking for a SPICE deck, or expecting the Camenzind book pasted into the repo.",
+    cause: "Device physics and a foundry deck are different tools. The book is copyrighted and is not in the tree.",
+    fix: "Open Analog. Hit levels 1–10. Open scratch in Labs. Replace the counter. Walk the flow bar to GDS. Download the pack.",
+    projects: ["scratch"],
+    body: [
+      "Levels use Shockley, Ohm, Early, the long-channel square law, a two-pole phase sketch, and Pelgrom. The curve is the model. The window is the check.",
+      "Scratch is a 4-bit counter you own. Pack writes rtl.v, netlist.v, DEF, timing.txt, design.gds, and the analog notes. The GDS is a teaching stream, not a foundry file.",
+    ],
+  },
+  {
     id: "x-reset",
     title: "X on a register after elaborate",
     chapter: "RTL & simulation",

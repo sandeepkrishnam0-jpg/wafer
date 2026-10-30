@@ -1,10 +1,12 @@
 import { useEffect } from "react";
 import {
+  Activity,
   BookOpen,
   ChevronDown,
   CircleHelp,
   Code2,
   Cpu,
+  Download,
   Layers,
   Pause,
   Play,
@@ -20,6 +22,7 @@ import { FlowCanvas } from "@/components/flow-canvas";
 import { FlowStrip } from "@/components/flow-strip";
 import { ForgeView } from "@/components/forge-view";
 import { HandbookView } from "@/components/handbook-view";
+import { AnalogView } from "@/components/analog-view";
 import { HelpPanel } from "@/components/help-panel";
 import { InspectPanel } from "@/components/inspect-panel";
 import { LearnList } from "@/components/learn-list";
@@ -30,6 +33,9 @@ import { Button } from "@/components/ui/button";
 import { WaferMark } from "@/components/wafer-mark";
 import { Waveform } from "@/components/waveform";
 import { articlesForProject } from "@/lib/handbook";
+import { readingsFromKnobs, signoffZip } from "@/lib/analog/pack";
+import { readAnalog } from "@/lib/analog/progress";
+import { saveFile } from "@/lib/analog/save-file";
 import { CMOS_COUNT, LEARN_COUNT } from "@/lib/learn";
 import { PATH } from "@/lib/path/track";
 import { DESK } from "@/lib/desk/track";
@@ -56,6 +62,7 @@ const LEARN_TABS: { id: MobileTab; label: string }[] = [
 const WORKSPACES: { id: Workspace; label: string; icon: typeof Cpu }[] = [
   { id: "lab", label: "Labs", icon: Cpu },
   { id: "learn", label: "Learn", icon: Code2 },
+  { id: "analog", label: "Analog", icon: Activity },
   { id: "tapeout", label: "Tape-out", icon: Layers },
   { id: "forge", label: "Forge", icon: Terminal },
   { id: "book", label: "Handbook", icon: BookOpen },
@@ -83,6 +90,7 @@ export function LabShell() {
   const setMobileTab = useLab((s) => s.setMobileTab);
   const setHelpOpen = useLab((s) => s.setHelpOpen);
   const example = useLab((s) => s.example);
+  const source = useLab((s) => s.source);
   const setPickerOpen = useLab((s) => s.setPickerOpen);
   const setBookId = useLab((s) => s.setBookId);
   const learnId = useLab((s) => s.learnId);
@@ -114,7 +122,7 @@ export function LabShell() {
       const inField = tag === "TEXTAREA" || tag === "INPUT";
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
-        if (workspace !== "book" && workspace !== "learn") setPickerOpen(true);
+        if (workspace !== "book" && workspace !== "learn" && workspace !== "analog") setPickerOpen(true);
         return;
       }
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
@@ -168,13 +176,13 @@ export function LabShell() {
                 )}
               >
                 <Icon className="size-3.5" />
-                <span className={cn("text-2xs sm:text-xs", w.id === "forge" && "max-sm:sr-only")}>{w.label}</span>
+                <span className="max-sm:sr-only text-2xs sm:text-xs">{w.label}</span>
               </button>
             );
           })}
         </nav>
 
-        {workspace !== "book" && workspace !== "learn" && (
+        {workspace !== "book" && workspace !== "learn" && workspace !== "analog" && (
           <button
             type="button"
             onClick={() => setPickerOpen(true)}
@@ -204,6 +212,8 @@ export function LabShell() {
         <HandbookView />
       ) : workspace === "forge" ? (
         <ForgeView />
+      ) : workspace === "analog" ? (
+        <AnalogView />
       ) : (
         <>
           <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-border px-2 md:h-10 md:px-3">
@@ -239,7 +249,25 @@ export function LabShell() {
                 Run
               </Button>
             )}
-            <div className="ml-auto flex items-center gap-3 font-mono text-2xs tabular-nums text-muted">
+            <div className="ml-auto flex items-center gap-2 font-mono text-2xs tabular-nums text-muted">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="min-h-10 md:min-h-8"
+                aria-label="Download signoff pack"
+                onClick={() => {
+                  const bench = readAnalog();
+                  const note = `${readingsFromKnobs(bench.knobs, bench.ac).join("\n")}\n`;
+                  saveFile(
+                    "wafer-signoff.zip",
+                    signoffZip({ name: example.name, top: example.top, source, analogNote: note }),
+                    "application/zip",
+                  );
+                }}
+              >
+                <Download className="size-3.5" />
+                <span className="hidden sm:inline">Pack</span>
+              </Button>
               {errors.length > 0 && <span className="text-danger">{errors.length} err</span>}
               <span>cyc {snap?.cycle ?? 0}</span>
               <span className="hidden sm:inline">{snap?.time ?? 0} ns</span>
