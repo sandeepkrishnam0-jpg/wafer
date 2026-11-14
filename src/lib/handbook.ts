@@ -1,3 +1,5 @@
+import { GLOSSARY } from "./glossary";
+
 export type HandbookArticle = {
   id: string;
   title: string;
@@ -24,18 +26,30 @@ export const CHAPTERS = [
 
 export const HANDBOOK: HandbookArticle[] = [
   {
+    id: "abbreviations",
+    title: "Abbreviations used in this lab",
+    chapter: "Getting started",
+    tags: ["RTL", "STA", "WNS", "GDS", "DRC"],
+    aliases: GLOSSARY.map((t) => t.short.toLowerCase()),
+    symptom: "A label such as WNS, SDC, or DFF appears, and the words are not spelled out.",
+    cause: "The lab uses the short names that tools print on reports.",
+    fix: "Read the list below. The same list is in Help, and on the Analog bench under Abbreviations.",
+    projects: [],
+    body: GLOSSARY.map((t) => `${t.short} — ${t.long}. ${t.means}`),
+  },
+  {
     id: "io-contract",
     title: "Write the I/O contract before the RTL",
     chapter: "Getting started",
     tags: ["spec", "ports", "REL"],
     aliases: ["spec", "ports", "interface", "tb mismatch"],
-    symptom: "TB and DUT disagree on when an output is valid.",
-    cause: "Hardware is wires over time, not a function return. `we` vs `valid` vs a level GPIO were never named.",
-    fix: "For every block list I, O, and REL (the relation, including which clock edge). Then write the TB to that contract.",
+    symptom: "The testbench and the design disagree about when an output is valid.",
+    cause: "Hardware is wires over time, not a function that returns one value. Write-enable, valid, and a steady pin level were never named.",
+    fix: "For every block, list the inputs, the outputs, and the relation (often written REL), including which clock edge matters. Then write the testbench to that contract.",
     projects: ["P001", "P006", "P100"],
     body: [
-      "A chip does not “return.” Ports hold values. Combinational REL updates in the same delta; sequential REL updates after posedge clk.",
-      "Wafer’s tape-out cards print I / O / REL on every project. If you cannot fill those three lines, you are not ready to elaborate.",
+      "A chip does not return a value. Ports hold values. A combinational relation updates in the same moment. A sequential relation updates after the rising clock edge (posedge clk).",
+      "Wafer’s tape-out cards print inputs, outputs, and the relation on every project. If you cannot fill those three lines, you are not ready to elaborate.",
     ],
   },
   {
@@ -44,14 +58,14 @@ export const HANDBOOK: HandbookArticle[] = [
     chapter: "Getting started",
     tags: ["Wafer", "Icarus", "Verilator", "OpenLane"],
     aliases: ["simulator", "subset", "icarus", "verilator", "openlane", "what can i paste"],
-    symptom: "Pasting `tb.v` into Wafer. Expecting DRC from Step.",
-    cause: "Three simulators and one P&R flow were treated as one button.",
-    fix: "Wafer: paste `rtl.v` only, Elaborate / Reset / Step. Icarus/Verilator: `run_project.sh Pxxx`. OpenLane: `config.json` + `sdc.tcl` after sim PASS.",
+    symptom: "You pasted a testbench into Wafer, or you expected a design-rule check from Step.",
+    cause: "Three simulators and one place-and-route flow were treated as one button.",
+    fix: "In Wafer, paste only rtl.v, then Elaborate, Reset, and Step. Icarus and Verilator run the project script. OpenLane uses config.json and sdc.tcl after simulation passes.",
     projects: ["P001", "P100"],
     body: [
-      "Wafer is an event-driven Verilog-2001 subset (IEEE 1364 queue, NBA, 4-state). It is the Sim stage of the same pipeline as OpenLane, not a foundry.",
-      "Supported: module, ANSI ports, signed (as two’s-complement bits), wire/reg init, memories, assign, always @(*) and posedge, initial, if/else, case, for, NBA, concat, >>>, $display / $finish / $fatal.",
-      "Not in the browser: SDF, Liberty, Magic DRC, delay-based `#` TBs, generate, interfaces, SystemVerilog assertions.",
+      "Wafer is an event-driven Verilog-2001 subset (the IEEE 1364 event queue, non-blocking assignments, and four-state values). It is the simulation stage of the same pipeline as OpenLane. It is not a foundry.",
+      "Supported: modules, ANSI ports, signed values kept as two’s-complement bits, wire and reg initialization, memories, assign, always @(*) and posedge, initial, if/else, case, for, non-blocking assignment, concatenation, arithmetic right shift, and $display, $finish, and $fatal.",
+      "Not in the browser: SDF back-annotation, Liberty timing libraries, Magic design-rule checks, delay-based testbenches, generate, interfaces, and SystemVerilog assertions.",
     ],
   },
   {
@@ -62,11 +76,11 @@ export const HANDBOOK: HandbookArticle[] = [
     aliases: ["analog", "diode", "current mirror", "bandgap", "scratch", "signoff pack", "pdf"],
     symptom: "Looking for a SPICE deck, or expecting the Camenzind book pasted into the repo.",
     cause: "Device physics and a foundry deck are different tools. The book is copyrighted and is not in the tree.",
-    fix: "Open Analog. Hit levels 1–10. Open scratch in Labs. Replace the counter. Walk the flow bar to GDS. Download the pack.",
+    fix: "Open Analog. Hit levels 1–10. Open Scratch in Labs. Replace the Verilog with your own. Walk the flow bar to GDS. If slack is negative, lengthen the clock or shorten the logic. Download the pack.",
     projects: ["scratch"],
     body: [
       "Levels use Shockley, Ohm, Early, the long-channel square law, a two-pole phase sketch, and Pelgrom. The curve is the model. The window is the check.",
-      "Scratch is a 4-bit counter you own. Pack writes rtl.v, netlist.v, DEF, timing.txt, design.gds, and the analog notes. The GDS is a teaching stream, not a foundry file.",
+      "Scratch is a 4-bit add into a flip-flop, and you own the file. Pack writes rtl.v, netlist.v, DEF, timing.txt, design.gds, and the analog notes. The GDS is a teaching stream, not a foundry file.",
     ],
   },
   {
@@ -143,16 +157,17 @@ export const HANDBOOK: HandbookArticle[] = [
   },
   {
     id: "synth-mismatch",
-    title: "Sim vs synthesis mismatch",
+    title: "Simulation and synthesis do not see the same Verilog",
     chapter: "RTL & simulation",
     tags: ["synth", "Yosys", "GLS"],
-    aliases: ["synthesis", "mismatch", "yosys", "assign vs always", "initial"],
-    symptom: "RTL sim PASS, gate-level or FPGA/ASIC FAIL with the same vectors.",
-    cause: "`initial` for reset (stripped). `#delay` as logic. `integer` as a net. Blocking in combo that reads a reg it writes. `bufif`/tri without OE.",
-    fix: "Reset in an `always @(posedge clk)` (or async as specified). No delays in synthesizable RTL. Memories as arrays, not `initial $readmemh` without a ROM `case`.",
+    aliases: ["synthesis", "mismatch", "yosys", "assign vs always", "initial", "unmapped"],
+    symptom: "Register-transfer simulation passes. The same vectors fail on the gate netlist, on an FPGA, or on an ASIC.",
+    cause: "An initial block was used as reset, and synthesis stripped it. A delay was used as logic. An integer was used as a net. A combinational block used a blocking assignment that reads a reg it also writes.",
+    fix: "Put reset in an always @(posedge clk), or use the asynchronous reset the specification names. Do not put delays in synthesizable RTL. Infer memories as arrays, not as an initial $readmemh that has no matching case ROM.",
     projects: ["P006", "P027", "P029"],
     body: [
-      "Wafer will run `initial` blocks. OpenLane will not put them in GDS. Treat `initial` as TB-only except for ROM tables you also write as a case.",
+      "Wafer will run initial blocks. A real place-and-route flow will not put them into the layout. Treat initial as testbench-only, except for ROM tables you also write as a case statement.",
+      "In this lab, a continuous assign of a small Boolean expression becomes an inverter (INV), a two-input AND, OR, or XOR, or a multiplexer (MUX). A simple clocked update becomes a D flip-flop (DFF). A case statement, a memory, or a wide operator such as a multi-bit add stays one block, or it is listed as unmapped. Simulation still runs the full Verilog.",
     ],
   },
   {

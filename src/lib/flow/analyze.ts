@@ -122,6 +122,80 @@ function addItem(item: Item, push: (kind: FlowCell["kind"], name: string, expr: 
   }
 }
 
+function isResetName(name: string): boolean {
+  return name === "rst" || name === "reset" || name === "rst_n" || name === "reset_n" || name.includes("rst");
+}
+
+function collectExpr(e: Expr, names: Set<string>, arith: { hit: boolean }): void {
+  switch (e.kind) {
+    case "id":
+      names.add(e.name);
+      break;
+    case "bin":
+      if (e.op === "+" || e.op === "-") arith.hit = true;
+      collectExpr(e.left, names, arith);
+      collectExpr(e.right, names, arith);
+      break;
+    case "unary":
+      collectExpr(e.expr, names, arith);
+      break;
+    case "ternary":
+      collectExpr(e.cond, names, arith);
+      collectExpr(e.a, names, arith);
+      collectExpr(e.b, names, arith);
+      break;
+    case "concat":
+      e.parts.forEach((p) => collectExpr(p, names, arith));
+      break;
+    case "replicate":
+      collectExpr(e.count, names, arith);
+      collectExpr(e.expr, names, arith);
+      break;
+    case "index":
+      collectExpr(e.base, names, arith);
+      collectExpr(e.index, names, arith);
+      break;
+    case "part":
+      collectExpr(e.base, names, arith);
+      break;
+    default:
+      break;
+  }
+}
+
+function collectStmt(s: Stmt, names: Set<string>, arith: { hit: boolean }): void {
+  switch (s.kind) {
+    case "blocking":
+    case "nba":
+      collectExpr(s.rhs, names, arith);
+      break;
+    case "block":
+      s.stmts.forEach((c) => collectStmt(c, names, arith));
+      break;
+    case "if":
+      collectExpr(s.cond, names, arith);
+      collectStmt(s.then, names, arith);
+      if (s.else) collectStmt(s.else, names, arith);
+      break;
+    case "case":
+      collectExpr(s.expr, names, arith);
+      s.items.forEach((it) => collectStmt(it.stmt, names, arith));
+      break;
+    case "for":
+      collectStmt(s.init, names, arith);
+      collectExpr(s.cond, names, arith);
+      collectStmt(s.step, names, arith);
+      collectStmt(s.body, names, arith);
+      break;
+    case "forever":
+    case "repeat":
+      collectStmt(s.body, names, arith);
+      break;
+    default:
+      break;
+  }
+}
+
 function lintsOf(mods: Module[]): FlowLint[] {
   const out: FlowLint[] = [];
   if (!mods.length) out.push({ level: "error", line: 1, text: "No module. Synthesis has nothing to map." });
@@ -136,12 +210,40 @@ function lintsOf(mods: Module[]): FlowLint[] {
           text: "initial runs in this simulator. A real synth tool drops it, so it will not be in GDS.",
         });
       }
-      if (item.kind === "assign") assigns++;
+      if (item.kind === "assign") {
+        assigns++;
+        const arith = { hit: false };
+        collectExpr(item.rhs, new Set(), arith);
+        if (arith.hit) {
+          out.push({
+            level: "note",
+            line: item.loc.line,
+            text: "A + or - here is a chain of gates, not one cell. Shorten the clock on SDC and the slack graph goes negative.",
+          });
+        }
+      }
       if (item.kind === "always") {
         const edge = item.sens.some((s) => s.kind === "posedge" || s.kind === "negedge");
         if (edge) seq++;
         const acc = { blocking: false, caseNoDefault: false };
         walkStmt(item.body, acc);
+        const names = new Set<string>();
+        const arith = { hit: false };
+        collectStmt(item.body, names, arith);
+        if (edge && ![...names].some(isResetName)) {
+          out.push({
+            level: "note",
+            line: item.loc.line,
+            text: "This clocked always names no reset. On a chip that flop powers up unknown until a reset or a load.",
+          });
+        }
+        if (arith.hit) {
+          out.push({
+            level: "note",
+            line: item.loc.line,
+            text: "A + or - inside the clock is a ripple. A short period on SDC makes worst slack negative. Lengthen the period or pipeline the add.",
+          });
+        }
         if (edge && acc.blocking) {
           out.push({
             level: "warn",

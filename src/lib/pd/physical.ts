@@ -224,6 +224,11 @@ class Map {
   }
 }
 
+function onlyStmt(stmt: Stmt): Stmt {
+  if (stmt.kind === "block" && stmt.stmts.length === 1) return onlyStmt(stmt.stmts[0]!);
+  return stmt;
+}
+
 function assignOf(stmt: Stmt): { name: string; rhs: Expr } | null {
   if ((stmt.kind === "nba" || stmt.kind === "blocking") && stmt.lhs.kind === "id") {
     return { name: stmt.lhs.name, rhs: stmt.rhs };
@@ -303,13 +308,14 @@ function mapModule(mod: Module, sink: Map) {
           wrapFlops(sink, before, plain.name, clk);
           continue;
         }
-        if (item.body.kind === "if" && item.body.else) {
-          const t = assignOf(item.body.then);
-          const e = assignOf(item.body.else);
-          if (t && e && t.name === e.name && item.body.cond.kind === "id") {
+        const body = onlyStmt(item.body);
+        if (body.kind === "if" && body.else) {
+          const t = assignOf(body.then);
+          const e = assignOf(body.else);
+          if (t && e && t.name === e.name && body.cond.kind === "id") {
             const rhs: Expr = {
               kind: "ternary",
-              cond: item.body.cond,
+              cond: body.cond,
               a: e.rhs,
               b: t.rhs,
               loc: item.loc,
@@ -504,7 +510,7 @@ function routeAll(gates: PdGate[]): { routes: PdRoute[]; gridW: number; gridH: n
   return { routes, gridW, gridH, at };
 }
 
-function sta(gates: PdGate[], routes: PdRoute[], outputs: string[]): SlackRow[] {
+function sta(gates: PdGate[], routes: PdRoute[], outputs: string[], period: number): SlackRow[] {
   const hop = new globalThis.Map<string, number>();
   for (const r of routes) hop.set(r.net, (hop.get(r.net) ?? 0) + (r.ok ? Math.min(r.points.length, 8) : 4));
   const arrival = new globalThis.Map<string, number>();
@@ -518,14 +524,14 @@ function sta(gates: PdGate[], routes: PdRoute[], outputs: string[]): SlackRow[] 
     const seq = g.kind === "DFF" || (g.kind === "MACRO" && !g.a && !g.b);
     if (seq) {
       const data = g.a ? arr(g.a) + wire : IN_DELAY;
-      const required = PERIOD - SETUP;
+      const required = period - SETUP;
       rows.push({ pin: `${g.y}.D`, arrival: round(data), required, slack: round(required - data), hold: round(data - HOLD) });
       arrival.set(g.y, g.kind === "DFF" ? DELAY.DFF : DELAY.MACRO);
     } else {
       const data = Math.max(arr(g.a), arr(g.b), g.c && g.c !== "clk" ? arr(g.c) : 0) + DELAY[g.kind] + wire;
       arrival.set(g.y, data);
       if (outputs.includes(g.y) || outputs.some((o) => g.y === o || g.y.startsWith(`${o}[`))) {
-        const required = PERIOD - OUT_DELAY;
+        const required = period - OUT_DELAY;
         rows.push({ pin: g.y, arrival: round(data), required, slack: round(required - data), hold: round(data - HOLD) });
       }
     }
@@ -700,7 +706,7 @@ function timingText(rows: SlackRow[], period: number): string {
   return [`# Unit-delay STA. Period ${period}. Not PrimeTime.`, `# WNS ${wns.toFixed(1)}   worst hold ${hold.toFixed(1)}`, body, ""].join("\n");
 }
 
-export function compilePhysical(src: string, topName?: string): Physical {
+export function compilePhysical(src: string, topName?: string, period = PERIOD): Physical {
   let text = src;
   try {
     text = lowerSystemVerilog(src).source;
@@ -728,9 +734,9 @@ export function compilePhysical(src: string, topName?: string): Physical {
   place(sink.gates);
   const outputs = mod.ports.flatMap((p) => (p.dir === "output" ? p.names.map((n) => n.name) : []));
   const routed = routeAll(sink.gates);
-  const slacks = sta(sink.gates, routed.routes, outputs);
-  const wns = slacks.length ? Math.min(...slacks.map((s) => s.slack)) : PERIOD;
-  const holdWns = slacks.length ? Math.min(...slacks.map((s) => s.hold)) : PERIOD;
+  const slacks = sta(sink.gates, routed.routes, outputs, period);
+  const wns = slacks.length ? Math.min(...slacks.map((s) => s.slack)) : period;
+  const holdWns = slacks.length ? Math.min(...slacks.map((s) => s.hold)) : period;
   const ports = mod.ports.flatMap((p) =>
     p.names.map((n) => ({ name: n.name, dir: p.dir, width: p.packed ? widthOf(p.packed.msb, p.packed.lsb) : 1 })),
   );
@@ -754,13 +760,13 @@ export function compilePhysical(src: string, topName?: string): Physical {
     slacks,
     wns,
     holdWns,
-    period: PERIOD,
+    period,
     gridW: routed.gridW,
     gridH: routed.gridH,
     netlist: netlistOf(mod.name, ports, sink.gates),
     defPlaced: defOf(mod.name, sink.gates, routed.routes, routed.gridW, routed.gridH, false),
     defRouted: defOf(mod.name, sink.gates, routed.routes, routed.gridW, routed.gridH, true),
-    timing: timingText(slacks, PERIOD),
+    timing: timingText(slacks, period),
     gds: writeGds(mod.name, polys),
     polys,
   };

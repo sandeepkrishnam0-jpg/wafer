@@ -18,6 +18,15 @@ describe("flow sketch", () => {
     assert.match(gdsSketch(r, "dut"), /METAL1/);
   });
 
+  it("notes a missing reset and a ripple add", () => {
+    const r = analyzeFlow(`module dut(input clk, input [3:0] a, output reg [3:0] y);
+      always @(posedge clk) y = a + 4'd1;
+    endmodule`);
+    assert.ok(r.lints.some((l) => l.level === "warn" && l.text.includes("Blocking")));
+    assert.ok(r.lints.some((l) => l.text.includes("no reset")));
+    assert.ok(r.lints.some((l) => l.text.includes("ripple")));
+  });
+
   it("reports a parse error instead of inventing gates", () => {
     const r = analyzeFlow("module nope(");
     assert.equal(r.ok, false);

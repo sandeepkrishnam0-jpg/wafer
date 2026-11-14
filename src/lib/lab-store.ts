@@ -44,6 +44,7 @@ type LabState = {
   deskResult: PathNote | null;
   deskProgress: Record<string, "ac">;
   flowStage: FlowStage;
+  clockNs: number;
   setWorkspace: (w: Workspace) => void;
   loadExample: (id: string) => void;
   loadTapeout: (id: string) => void;
@@ -72,6 +73,7 @@ type LabState = {
   setBookId: (id: string) => void;
   setPickerOpen: (v: boolean) => void;
   setFlowStage: (s: FlowStage) => void;
+  setClockNs: (n: number) => void;
 };
 
 function applyDrivers(sim: Simulator, drivers: Record<string, number>): void {
@@ -158,6 +160,7 @@ export const useLab = create<LabState>((set, get) => ({
   deskResult: null,
   deskProgress: typeof window === "undefined" ? {} : readDeskProgress(),
   flowStage: "sim",
+  clockNs: 20,
 
   setWorkspace: (workspace) => {
     set({ workspace, pickerOpen: false, running: false });
@@ -455,6 +458,7 @@ export const useLab = create<LabState>((set, get) => ({
   setBookId: (bookId) => set({ bookId, workspace: "book" }),
   setPickerOpen: (pickerOpen) => set({ pickerOpen }),
   setFlowStage: (flowStage) => set({ flowStage }),
+  setClockNs: (n) => set({ clockNs: Math.min(40, Math.max(4, Math.round(n))) }),
 }));
 
 export { EXAMPLES };

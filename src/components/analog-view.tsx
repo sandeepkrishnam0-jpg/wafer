@@ -3,6 +3,7 @@ import { Download, FolderDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { analogNotebookPdf, readingsFromKnobs, signoffZip } from "@/lib/analog/pack";
 import { LEVELS, levelById, type Level, type Readout, type SymbolKind } from "@/lib/analog/levels";
+import { GLOSSARY } from "@/lib/glossary";
 import { readAnalog, writeAnalog, type AnalogSave } from "@/lib/analog/progress";
 import { saveFile } from "@/lib/analog/save-file";
 import { useLab } from "@/lib/lab-store";
@@ -272,6 +273,20 @@ export function AnalogView() {
             <h3 className="mb-2 text-sm font-medium">On a real chip</h3>
             <p className="text-sm leading-relaxed text-muted">{level.industry}</p>
           </section>
+
+          <details className="rounded-md border border-border bg-surface p-3">
+            <summary className="cursor-pointer text-sm font-medium">Abbreviations</summary>
+            <dl className="mt-3 space-y-2 text-sm leading-relaxed text-muted">
+              {GLOSSARY.map((term) => (
+                <div key={term.short}>
+                  <dt className="font-medium text-fg">
+                    {term.short} <span className="font-normal text-muted">— {term.long}</span>
+                  </dt>
+                  <dd>{term.means}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
 
           <div className="flex flex-wrap gap-2 pb-6">
             <Button variant="outline" size="md" onClick={downloadNotes}>

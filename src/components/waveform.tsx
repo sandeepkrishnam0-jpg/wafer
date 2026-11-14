@@ -1,9 +1,22 @@
 import { useMemo, useState, type MouseEvent } from "react";
 import { useLab } from "@/lib/lab-store";
+import { mhzOf } from "@/lib/pd/clock";
 import type { Wave } from "@/lib/verilog";
 
 const ROW = 28;
 const LABEL_W = 104;
+
+function risingEdges(waves: Wave[]): number[] {
+  const clk = waves.find((w) => w.name === "clk" || w.name.endsWith("_clk"));
+  if (!clk || clk.width !== 1) return [];
+  const edges: number[] = [];
+  for (let i = 1; i < clk.samples.length; i++) {
+    const prev = clk.samples[i - 1]!;
+    const cur = clk.samples[i]!;
+    if (prev.bit === 0 && cur.bit === 1) edges.push(cur.t);
+  }
+  return edges;
+}
 
 function tMaxOf(waves: Wave[], time: number): number {
   let tMax = Math.max(10, time);
@@ -16,6 +29,7 @@ function tMaxOf(waves: Wave[], time: number): number {
 
 export function Waveform() {
   const snap = useLab((s) => s.snap);
+  const clockNs = useLab((s) => s.clockNs);
   const [cursor, setCursor] = useState<number | null>(null);
   const waves = snap?.waves ?? [];
   const tMax = tMaxOf(waves, snap?.time ?? 0);
@@ -28,6 +42,7 @@ export function Waveform() {
     const n = 8;
     return Array.from({ length: n + 1 }, (_, i) => Math.round((tMax / n) * i));
   }, [tMax]);
+  const edges = useMemo(() => risingEdges(waves), [waves]);
 
   function onClick(e: MouseEvent<SVGSVGElement>) {
     const svg = e.currentTarget;
@@ -41,8 +56,10 @@ export function Waveform() {
     <div className="flex h-full min-h-0 flex-col bg-bg">
       <div className="flex h-9 shrink-0 items-center justify-between border-b border-border px-3">
         <span className="font-mono text-2xs tracking-wide text-muted uppercase">Waves</span>
-        <span className="font-mono text-2xs tabular-nums text-faint">
+        <span className="min-w-0 truncate text-right font-mono text-2xs tabular-nums text-faint">
           {snap ? `${snap.time} ns · ${waves.length} nets` : "no dump"}
+          {` · SDC ${clockNs} ns (${mhzOf(clockNs)} MHz)`}
+          {edges.length ? ` · ${edges.length} rising` : ""}
           {cursor !== null ? ` · cursor ${cursor}` : ""}
         </span>
       </div>
@@ -79,6 +96,19 @@ export function Waveform() {
               </g>
             ))}
             <line x1={LABEL_W} x2={LABEL_W} y1={0} y2={height - 16} className="stroke-border" strokeWidth="1" />
+            {edges.map((t) => (
+              <line
+                key={`edge-${t}`}
+                x1={xAt(t)}
+                x2={xAt(t)}
+                y1={0}
+                y2={height - 16}
+                className="stroke-warn"
+                strokeWidth="1"
+                strokeDasharray="2 4"
+                opacity="0.7"
+              />
+            ))}
 
             {waves.map((w, row) => {
               const y0 = row * ROW;

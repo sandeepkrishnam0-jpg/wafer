@@ -42,16 +42,21 @@ export type Example = {
   flow?: string;
 };
 
-const SCRATCH = `// Your block. Replace the counter, Elaborate, then walk Spec → GDS.
-// Pack downloads rtl, a structural netlist, DEF, timing, and a teaching GDS.
+const SCRATCH = `// Your design. Edit every line, then Elaborate.
+// The add becomes XOR, AND, and OR gates. The always becomes flip-flops.
+// Open SDC. A short clock makes slack negative. Raise the period, or shorten the logic.
 module scratch (
   input clk,
   input rst,
-  output reg [3:0] q
+  input [3:0] a,
+  input [3:0] b,
+  output reg [3:0] y
 );
+  wire [3:0] sum;
+  assign sum = a + b;
   always @(posedge clk) begin
-    if (rst) q <= 4'd0;
-    else q <= q + 4'd1;
+    if (rst) y <= 4'd0;
+    else y <= sum;
   end
 endmodule
 `;
@@ -487,17 +492,17 @@ export const EXAMPLES: Example[] = [
   {
     id: "scratch",
     name: "Scratch",
-    blurb: "A counter you can replace. Elaborate it, walk the flow to GDS, and download a signoff pack.",
+    blurb: "Your own block. Edit the Verilog, Elaborate, then walk Spec through GDS. The SDC clock shows a late path in red. Lengthen the period or shorten the logic until slack is positive.",
     top: "scratch",
     source: SCRATCH,
-    probes: ["clk", "rst", "q"],
+    probes: ["clk", "rst", "a", "b", "y"],
     drivers: [],
     runCycles: 8,
     memViews: [],
     die: {
       blocks: [
         { id: "cnt", label: "SCRATCH", sub: "your RTL", x: 18, y: 28, w: 64, h: 44, kind: "core", nets: [
-          { label: "Q", net: "q" },
+          { label: "Y", net: "y" },
         ]},
       ],
       links: [],

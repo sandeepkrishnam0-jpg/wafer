@@ -149,8 +149,9 @@ function Index({
       <p className="font-mono text-2xs uppercase tracking-wide text-faint">Textbook</p>
       <h1 className="mt-1 text-2xl font-medium tracking-tight text-fg">Chip design handbook</h1>
       <p className="mt-2 text-sm leading-relaxed text-muted">
-        Symptom → cause → fix for RTL, clocks, STA, OpenLane DRC, and bring-up. Open a Pxxx to
-        simulate the DUT in Tape-out — this app is the Sim stage, not Magic.
+        Symptom, cause, and fix for register-transfer code, clocks, static timing, layout checks, and bring-up.
+        Open a project to simulate the design in Tape-out. This app is the simulation stage, not a layout design-rule checker.
+        Short names are in Abbreviations, the first article.
       </p>
       <p className="mt-1 text-sm text-faint">{HANDBOOK.length} articles · 100 tape-out projects</p>
 

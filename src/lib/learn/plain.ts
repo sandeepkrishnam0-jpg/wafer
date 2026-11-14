@@ -34,7 +34,7 @@ const LEVEL_WHERE: Record<number, string> = {
   3: "You are next to the clock. Almost every bit a chip remembers lives in a flip-flop: a one-page notebook that writes only on a tick.",
   4: "You are in the controller. The datapath does the math. This state machine decides which step comes next, like squares on a board game.",
   5: "You are in a tiny memory. A real chip uses a big SRAM block. This is the same idea with a few mailboxes you can see.",
-  6: "You are on a pin that talks to the outside one bit at a time (UART, SPI, PWM). The chip is faster than the wire, so it sends bits in a row.",
+  6: "You are on a pin that talks to the outside one bit at a time. UART is a serial port, SPI is a clocked serial bus, and PWM is a pulse whose width carries the value. The chip is faster than the wire, so it sends bits in a row.",
   7: "You are inside a tiny CPU. Every processor does three jobs: where am I in the program, what does this instruction mean, and do the math.",
   8: "You are on the bus, the hallway between blocks. The address is the room number. Write-enable says whether you may change what is in the room.",
   9: "You are in an AI accelerator. The core trick is a multiply-accumulate: new total = old total + activation × weight.",
@@ -43,7 +43,7 @@ const LEVEL_WHERE: Record<number, string> = {
 
 const CMOS_WHERE: Record<number, string> = {
   1: "You are inside one CMOS gate. A pMOS switch sits on the top and an nMOS switch sits on the bottom. Together they make a strong 0 or a strong 1.",
-  5: "You are in the power section. The clock still ticks. An enable decides whether the math block does work this cycle. Do not AND the clock with the enable. That makes a broken, skinny clock pulse.",
+  5: "You are in the power section. The clock still ticks. An enable decides whether the math block does work this cycle. Do not combine the clock with the enable using an AND gate. That makes a broken, skinny clock pulse.",
   9: "You are in the cloud of gates between flip-flops. These finish in the same moment as their inputs. They do not remember.",
   10: "You are on a clock edge. This is the notebook that keeps one bit until the next tick.",
   11: "You are in the datapath: the part that adds, compares, and shifts numbers.",
@@ -53,7 +53,7 @@ const CMOS_WHERE: Record<number, string> = {
 };
 
 const LAB_WHERE: Record<string, string> = {
-  picocore: "This is a whole tiny computer on one screen: program counter, register file, data memory, UART, and GPIO.",
+  picocore: "This is a whole tiny computer on one screen: program counter, register file, data memory, a serial port (UART), and general-purpose pins (GPIO).",
   soc: "A master block and a GPIO slave share a Wishbone-style hallway. The master writes. The slave holds the pin values.",
   uart: "A serial transmitter. It turns one byte into a row of bits on a single wire: start bit, data, stop bit.",
   alu: "The calculator inside a CPU. A 3-bit opcode picks add, subtract, AND, OR, XOR, NOT, or a shift.",
@@ -109,7 +109,7 @@ function codeOnly(src: string): string {
 function mathOf(p: PlainInput, body: string): string {
   const code = codeOnly(body);
   const lines = [
-    `The law you must make true (engineers call it REL): ${p.rel || "(see the code)"}`,
+    `The relation you must make true (engineers write it as REL): ${p.rel || "(see the code)"}`,
     p.seq
       ? "Time model: call a clock tick n. Memory you can read now is q[n]. The value written on this tick is q[n+1]. Between ticks, q stays still even if the inputs wiggle."
       : "Time model: there is no memory. The outputs are a plain function of the inputs right now. Change an input and the output follows in the same moment. Write y = f(inputs). There is no q[n+1].",

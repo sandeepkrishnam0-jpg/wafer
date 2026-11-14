@@ -1,3 +1,4 @@
+import { glossaryMarkdown } from "../glossary.ts";
 import {
   bandgap,
   bjtCollector,
@@ -562,5 +563,5 @@ ${steps}
 ${l.industry}
 `;
   }).join("\n");
-  return `${head}${body}`;
+  return `${head}${body}\n${glossaryMarkdown()}`;
 }

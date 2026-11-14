@@ -21,4 +21,4 @@ These pages are **not** Hans Camenzind’s *Designing Analog Chips* (2005). That
 
 Labs → **Scratch** is a counter. Replace it. Elaborate, Step, then the flow bar through GDS. **Pack** downloads a zip: `rtl.v`, netlist, DEF, timing, `design.gds`, and these notes. The GDS is a teaching stream, not a foundry file.
 
-The long form of each derivation is [textbook.md](textbook.md). The app generates that file from the same source as the bench.
+The long form of each derivation is [textbook.md](textbook.md). The app generates that file from the same source as the bench. Short names (BJT, MOS, OTA, GBW, PM, Vt, RTL, DEF, GDS) are spelled out at the end of that file and in [the lesson list](../lessons/00-abbreviations.md).
